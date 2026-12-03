@@ -1,0 +1,6 @@
+{
+  "name": "Haro — Talking Greeting Avatar",
+  "description": "An expressive interactive talking avatar dedicated to saying How are you? with live lip-sync and studio voice styling.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
