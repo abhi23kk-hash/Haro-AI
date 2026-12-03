@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { AssistantState, AvatarConfig, Viseme } from "../types/avatar";
+import type { AssistantState, AvatarConfig, AvatarReaction, Viseme } from "../types/avatar";
 import { RealisticModiAvatar } from "./RealisticModiAvatar";
 
 interface TalkingAvatarProps {
@@ -11,6 +11,7 @@ interface TalkingAvatarProps {
   viseme: Viseme;
   micLevel?: number;
   activeWordIndex: number;
+  reaction?: AvatarReaction;
   onTriggerSpeak: () => void;
 }
 
@@ -58,6 +59,7 @@ export const TalkingAvatar: React.FC<TalkingAvatarProps> = ({
   viseme,
   micLevel = 0,
   activeWordIndex,
+  reaction = "neutral",
   onTriggerSpeak,
 }) => {
   const containerRef = useRef<HTMLButtonElement | null>(null);
@@ -245,6 +247,7 @@ export const TalkingAvatar: React.FC<TalkingAvatarProps> = ({
         viseme={viseme}
         micLevel={micLevel}
         activeWordIndex={activeWordIndex}
+        reaction={reaction}
         onTriggerSpeak={onTriggerSpeak}
       />
     );

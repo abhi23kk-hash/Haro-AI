@@ -118,6 +118,50 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               <div>
+                <div className="flex justify-between items-center text-xs mb-1">
+                  <span className="text-slate-300">Voice Pitch (Tone)</span>
+                  <span className="text-cyan-400 font-mono tabular-nums">{(settings.voicePitch ?? 1.0).toFixed(2)}x</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.8"
+                  max="1.25"
+                  step="0.05"
+                  value={settings.voicePitch ?? 1.0}
+                  onChange={(e) => onUpdateSettings({ voicePitch: parseFloat(e.target.value) })}
+                  className="w-full accent-cyan-400"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Applies to standard &amp; buffered cloud speech while keeping Live Voice crystal-clear.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-xs text-slate-300 block mb-1">Response Language Preset</label>
+                <select
+                  value={settings.languageMode || 'auto'}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      languageMode: e.target.value as any,
+                    })
+                  }
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+                >
+                  <option value="auto">Auto (Match whatever language you speak/type)</option>
+                  <option value="en">English</option>
+                  <option value="te">Telugu (తెలుగు)</option>
+                  <option value="hi">Hindi (हिंदी)</option>
+                  <option value="ta">Tamil (தமிழ்)</option>
+                  <option value="hinglish">Hinglish (Hindi + English mix)</option>
+                  <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                  <option value="ml">Malayalam (മലയാളം)</option>
+                  <option value="mr">Marathi (मराठी)</option>
+                  <option value="bn">Bengali (বাংলা)</option>
+                  <option value="ur">Urdu (اردو)</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="text-xs text-slate-300 block mb-1">Cloud Voice Persona</label>
                 <select
                   value={settings.voiceName || 'Charon'}

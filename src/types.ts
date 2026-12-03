@@ -183,13 +183,14 @@ export interface ConversationSession {
 
 export interface UserSettings {
   voiceSpeed: number;
+  voicePitch: number;
   voiceName: string;
   handsFree: boolean;
   interruptibility: boolean;
   wakeWordEnabled: boolean;
   memoryEnabled: boolean;
   webSearchEnabled: boolean;
-  languageMode: 'auto' | 'en' | 'te' | 'hi' | 'ta' | 'kn' | 'ml' | 'mr' | 'bn' | 'ur';
+  languageMode: 'auto' | 'en' | 'te' | 'hi' | 'ta' | 'hinglish' | 'kn' | 'ml' | 'mr' | 'bn' | 'ur';
   language?: string;
   ttsEngine: 'gemini' | 'browser';
   theme: 'dark' | 'light' | 'system';
@@ -197,6 +198,7 @@ export interface UserSettings {
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   voiceSpeed: 1.0,
+  voicePitch: 1.0,
   voiceName: 'Charon',
   handsFree: true,
   interruptibility: true,

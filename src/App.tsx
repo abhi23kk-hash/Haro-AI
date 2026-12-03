@@ -20,6 +20,7 @@ import { AVATAR_PRESETS, DELIVERY_STYLES } from './data/avatarPresets';
 import type {
   AssistantState as AvatarStageState,
   AvatarConfig,
+  AvatarReaction,
   VoiceName,
 } from './types/avatar';
 import {
@@ -590,6 +591,7 @@ export default function App() {
         userMessage: text.trim(),
         conversationHistory: historyPayload,
         enableWebSearch: settings.webSearchEnabled,
+        languageMode: settings.languageMode || 'auto',
         interruptedContext: activeInterruptedContext || undefined,
       };
       if (attachment) {
@@ -791,6 +793,45 @@ export default function App() {
   const activeStyleLabel =
     DELIVERY_STYLES.find((s) => s.id === avatarConfig.deliveryStyle)?.label ?? 'Warm & Friendly';
 
+  const latestAssistantMessage = [...messages].reverse().find((m) => m.role === 'assistant');
+  const avatarReaction: AvatarReaction = (() => {
+    if (assistantState === 'GREETING') return 'happy';
+    if (assistantState === 'PROCESSING' || assistantState === 'CONNECTING') return 'thoughtful';
+    if (!latestAssistantMessage) return 'neutral';
+    if (
+      latestAssistantMessage.visualContent?.type === 'diagram' ||
+      latestAssistantMessage.visualContent?.type === 'math'
+    ) {
+      return 'thoughtful';
+    }
+    if (latestAssistantMessage.visualContent?.type === 'image' && latestAssistantMessage.visualContent?.status === 'completed') {
+      return 'happy';
+    }
+    const lowerReply = (latestAssistantMessage.text || '').toLowerCase();
+    if (/\b(great question|interesting|wonder|curious|guess what)\b|\?$/.test(lowerReply)) {
+      return 'curious';
+    }
+    if (/\b(yes|exactly|definitely|sure|absolutely|happy to|glad)\b/.test(lowerReply)) {
+      return 'affirm';
+    }
+    if (/\b(awesome|welcome|hello|namaste|namaskaram|glad|nice)\b/.test(lowerReply)) {
+      return 'happy';
+    }
+    return 'neutral';
+  })();
+
+  const quickLanguagePresets: Array<{
+    id: UserSettings['languageMode'];
+    label: string;
+  }> = [
+    { id: 'auto', label: 'Auto' },
+    { id: 'en', label: 'English' },
+    { id: 'te', label: 'తెలుగు' },
+    { id: 'hi', label: 'हिंदी' },
+    { id: 'ta', label: 'தமிழ்' },
+    { id: 'hinglish', label: 'Hinglish' },
+  ];
+
   const statusHeadline =
     assistantState === 'LISTENING'
       ? isLiveSessionConnected
@@ -860,6 +901,7 @@ export default function App() {
               viseme={viseme}
               micLevel={audioLevel}
               activeWordIndex={activeWordIndex}
+              reaction={avatarReaction}
               onTriggerSpeak={handleAvatarClick}
             />
 
@@ -868,6 +910,36 @@ export default function App() {
                 &ldquo;{interimTranscript}&rdquo;
               </div>
             )}
+
+            {/* Quick-Switch Language Presets */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Response Language</span>
+                <span className="text-cyan-300 font-medium">
+                  {quickLanguagePresets.find((p) => p.id === settings.languageMode)?.label ||
+                    settings.languageMode.toUpperCase()}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5" role="group" aria-label="Quick language presets">
+                {quickLanguagePresets.map((preset) => {
+                  const active = (settings.languageMode || 'auto') === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleUpdateSettings({ languageMode: preset.id })}
+                      className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer truncate ${
+                        active
+                          ? 'bg-cyan-500/20 border-cyan-400/70 text-cyan-200 shadow-sm'
+                          : 'bg-[#111E37] border-[#1E3356] text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               {assistantState === 'LISTENING' || assistantState === 'CONNECTING' ? (

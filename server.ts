@@ -457,6 +457,7 @@ async function startServer() {
         imageAttachment,
         documentAttachment,
         enableWebSearch = true,
+        languageMode = "auto",
         interruptedContext = null,
       } = req.body ?? {};
 
@@ -489,6 +490,7 @@ async function startServer() {
         imageAttachment,
         documentAttachment,
         enableWebSearch: Boolean(enableWebSearch),
+        languageMode: typeof languageMode === "string" ? languageMode : "auto",
         interruptedContext: interruptedContext && typeof interruptedContext === "object" ? interruptedContext : null,
       });
 
@@ -514,6 +516,7 @@ async function startServer() {
       imageAttachment,
       documentAttachment,
       enableWebSearch = true,
+      languageMode = "auto",
       interruptedContext = null,
     } = req.body ?? {};
 
@@ -564,6 +567,7 @@ async function startServer() {
           imageAttachment,
           documentAttachment,
           enableWebSearch: Boolean(enableWebSearch),
+          languageMode: typeof languageMode === "string" ? languageMode : "auto",
           interruptedContext: interruptedContext && typeof interruptedContext === "object" ? interruptedContext : null,
         },
         (visibleText) => {

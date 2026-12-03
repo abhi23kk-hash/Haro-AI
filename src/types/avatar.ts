@@ -32,6 +32,13 @@ export type AssistantState =
   | "speaking"
   | "error";
 
+export type AvatarReaction =
+  | "neutral"
+  | "happy"
+  | "curious"
+  | "affirm"
+  | "thoughtful";
+
 export interface GroundingSource {
   title: string;
   uri: string;

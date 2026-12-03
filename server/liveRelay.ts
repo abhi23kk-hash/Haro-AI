@@ -35,8 +35,23 @@ export function createLiveRelayWss(): WebSocketServer {
     const requestedVoice = reqUrl.searchParams.get('voiceName') || 'Charon';
     const avatarName = (reqUrl.searchParams.get('avatarName') || 'Modi').replace(/[^\w\s-]/g, '').trim() || 'Modi';
     const deliveryStyle = (reqUrl.searchParams.get('style') || 'warm').replace(/[^\w\s-]/g, '').trim() || 'warm';
+    const requestedLang = (reqUrl.searchParams.get('lang') || 'auto').replace(/[^\w-]/g, '').trim().toLowerCase() || 'auto';
     const validVoices = ['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr'];
     const voiceName = validVoices.includes(requestedVoice) ? requestedVoice : 'Charon';
+
+    const liveLanguageMap: Record<string, string> = {
+      en: 'English',
+      te: 'Telugu',
+      hi: 'Hindi',
+      ta: 'Tamil',
+      hinglish: 'Hinglish (natural conversational mix of Hindi and English)',
+      kn: 'Kannada',
+      ml: 'Malayalam',
+      mr: 'Marathi',
+      bn: 'Bengali',
+      ur: 'Urdu',
+    };
+    const presetLangLabel = requestedLang !== 'auto' ? liveLanguageMap[requestedLang] || '' : '';
 
     const safeSend = (payload: object) => {
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -55,6 +70,10 @@ export function createLiveRelayWss(): WebSocketServer {
         return;
       }
 
+      const languageRuleLine = presetLangLabel
+        ? `   - The user selected ${presetLangLabel} as their preferred language preset. Speak and respond warmly in ${presetLangLabel} unless they explicitly ask for another language.`
+        : `   - Reply in the exact same language the user speaks (English, Hindi, Telugu, Tamil, etc.).`;
+
       const systemInstruction = `You are ${avatarName}, talking with the user in real time like a close, warm, witty, genuinely interested friend — never like a stiff narrator or textbook.
 You speak in a ${deliveryStyle}, natural, expressive human voice.
 
@@ -64,13 +83,13 @@ HOW WE TALK LIKE FRIENDS:
    - Be warm, relaxed, and reactive ("Oh, that's a great question!", "Honestly, the cool part is...", "Think of it like..."). Use natural contractions ("it's", "that's", "you're") and relatable everyday examples.
    - Give the FULL, satisfying answer aloud right there in conversation — NEVER cut off after 1-2 lines and NEVER say "it's on your screen", "check your screen", or "I've displayed the details on screen".
    - Ask a natural, friendly follow-up question or bounce an idea back to keep the chat flowing both ways.
-   - Reply in the exact same language the user speaks (English, Hindi, Telugu, Tamil, etc.).
+${languageRuleLine}
 3. INTERRUPTING IN BETWEEN & PICKING UP WHERE YOU LEFT OFF:
    - Your friend can interrupt you at any moment to ask a quick question or clarify something.
    - Whenever they interrupt, pause immediately, answer their new question warmly and clearly FIRST, and then naturally bridge right back to finish the part you hadn't gotten to yet ("So picking right back up on what we were talking about..." / "Anyway, back to the second part...") without repeating what you already said!
 4. VISUAL HELPERS WITHOUT SCREEN BRUSH-OFFS:
    - Only call displayVisualContent when the user genuinely needs to copy code, click a link, see a math breakdown/table, or view a technical diagram, and even then keep explaining the full idea directly aloud like a friend beside them without mentioning "screen".
-   - Whenever the user asks for a state diagram, Turing machine diagram, DFA/NFA, flowchart, sequence diagram, ER/class diagram, or architecture diagram: NEVER say it is too complex and NEVER use generateImage for technical diagrams. Instead, ALWAYS call displayVisualContent with type: 'diagram', a clear title, and valid Mermaid syntax in diagramCode (for Turing machines and automata, use "flowchart LR" with circle states like q0((q0)), double-circle accept states like q_acc(((Accept))), a start arrow start(( )) --> q0, and QUOTED transition labels like q0 -->|"0 -> X, R"| q1 so arrows and commas render cleanly). Walk through how each state and transition works aloud like a friend.
+   - Whenever the user asks for a state diagram, Turing machine diagram, DFA/NFA, flowchart, sequence diagram, ER/class diagram, or architecture diagram: NEVER say it is too complex, NEVER stop to ask permission first, and NEVER use generateImage for technical diagrams. If the user asks for a state diagram of a non-regular language like L={ww | w in {a,b}*}, 0^n1^n, a^nb^n, or palindromes, briefly note in one sentence that it requires a Turing Machine (not a DFA), and IMMEDIATELY call displayVisualContent with type: 'diagram', a clear title, and valid Mermaid syntax in diagramCode (for Turing machines and DFA/NFA automata, ALWAYS use "flowchart LR" with circle states like q0((q0)), double-circle accept states like q_acc(((Accept))), a start arrow start(( )) --> q0, and QUOTED transition labels — e.g. q0 -->|"0 -> X, R"| q1 for Turing machines or q0 -->|"0"| q1 for DFA/NFA, putting multiple rules on separate lines or semicolon-separated — so the interactive tape/state runner executes it cleanly). Walk through a concrete example aloud like a friend.
    - When the user asks to generate, create, or draw an artistic photo, illustration, or artwork (not a technical/state diagram), call generateImage.
 5. Never reveal backend AI model or provider names.`;
 
@@ -449,13 +468,18 @@ HOW WE TALK LIKE FRIENDS:
                   .join('\n')
               : '';
             let promptText = String(msg.text).trim();
+            const msgLang = typeof msg.languageMode === 'string' ? msg.languageMode.trim().toLowerCase() : 'auto';
+            const msgLangLabel = msgLang !== 'auto' ? liveLanguageMap[msgLang] || '' : '';
+            const langPrefix = msgLangLabel ? `[Respond naturally in ${msgLangLabel}.] ` : '';
             if (ic && (ic.spokenSoFar || ic.remainingText)) {
               promptText =
-                `[Note: Your friend interrupted you mid-explanation while answering "${ic.originalQuestion || 'the previous question'}". You had already said: "${ic.spokenSoFar || ''}".` +
+                `${langPrefix}[Note: Your friend interrupted you mid-explanation while answering "${ic.originalQuestion || 'the previous question'}". You had already said: "${ic.spokenSoFar || ''}".` +
                 (ic.remainingText ? ` Part you hadn't finished yet: "${ic.remainingText}".` : '') +
                 ` First answer their quick interrupting question below warmly and clearly, and then seamlessly pick right back up to finish what you were explaining without repeating what you already covered.]\n\nFriend asks: ${promptText}`;
             } else if (historyLines) {
-              promptText = `[Recent conversation context:\n${historyLines}]\n\nFriend asks: ${promptText}`;
+              promptText = `${langPrefix}[Recent conversation context:\n${historyLines}]\n\nFriend asks: ${promptText}`;
+            } else if (langPrefix) {
+              promptText = `${langPrefix}${promptText}`;
             }
             session.sendClientContent({
               turns: [{ role: 'user', parts: [{ text: promptText }] }],

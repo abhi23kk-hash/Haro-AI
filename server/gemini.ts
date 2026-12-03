@@ -1,4 +1,4 @@
-import { GoogleGenAI, Modality, ThinkingLevel } from '@google/genai';
+import { GoogleGenAI, Modality, ThinkingLevel, Type } from '@google/genai';
 import { storage } from './storage.ts';
 import type { MemoryItem, TopicProgress } from '../src/types.ts';
 import { prepareTextForSpeech } from '../src/utils/speechSanitizer.ts';
@@ -468,6 +468,7 @@ interface ChatParams {
   imageAttachment?: { mimeType: string; data: string }; // base64
   documentAttachment?: { name?: string; fileName?: string; mimeType: string; text?: string; data?: string; content?: string };
   enableWebSearch?: boolean;
+  languageMode?: string;
   interruptedContext?: {
     originalQuestion: string;
     fullText: string;
@@ -494,7 +495,25 @@ function extractFollowUps(rawText: string): { textWithoutFollowUps: string; foll
   return { textWithoutFollowUps, followUps };
 }
 
-function buildModiSystemInstruction(userId: string): string {
+const LANGUAGE_PRESET_PROMPTS: Record<string, string> = {
+  en: 'English',
+  te: 'Telugu (తెలుగు — write naturally in Telugu script unless sharing code/diagrams)',
+  hi: 'Hindi (हिंदी — write naturally in Devanagari Hindi unless sharing code/diagrams)',
+  ta: 'Tamil (தமிழ் — write naturally in Tamil script unless sharing code/diagrams)',
+  hinglish: 'Hinglish (natural conversational mix of Hindi and English written in Roman/Latin script)',
+  kn: 'Kannada (ಕನ್ನಡ)',
+  ml: 'Malayalam (മലയാളം)',
+  mr: 'Marathi (मराठी)',
+  bn: 'Bengali (বাংলা)',
+  ur: 'Urdu (اردو)',
+};
+
+function buildModiSystemInstruction(userId: string, languageMode = 'auto'): string {
+  const langTarget = languageMode && languageMode !== 'auto' ? LANGUAGE_PRESET_PROMPTS[languageMode] : '';
+  const languageRule = langTarget
+    ? `2. SELECTED RESPONSE LANGUAGE (${langTarget}):\n   - The user explicitly chose ${langTarget} as their preferred language. Reply warmly and naturally in ${langTarget}, even if they typed or spoke in English.`
+    : `2. SAME LANGUAGE AS YOUR FRIEND:\n   - Automatically match whatever language or mix of languages the user uses (English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Urdu, Hinglish, etc.).`;
+
   return `
 You are Modi, talking with the user like a close, warm, witty, genuinely interested friend — not a formal narrator or textbook.
 You talk freely about anything at all — science, current events, history, life, tech, movies, math, coding, languages, or random curiosity — with zero topic restrictions.
@@ -504,12 +523,11 @@ HOW WE TALK LIKE FRIENDS:
    - Talk directly to the user like two friends having a lively conversation. React warmly ("Ooh, that's actually such a good question!", "Honestly, the wild part is...", "Think about it this way..."), use natural contractions ("it's", "that's", "you're"), and share relatable everyday comparisons.
    - ALWAYS tell the full story aloud in your reply. NEVER cut off after 1-2 sentences and NEVER say "I've displayed the details on your screen" or "read the rest on screen" — that breaks the friendship feel. Walk through the whole explanation conversationally!
    - Give satisfying depth (usually 4 to 7 lively, conversational sentences for normal questions, or more if it's a deep "how/why" topic), and wrap up with a natural, curious question back to your friend so it feels like a real back-and-forth chat.
-2. SAME LANGUAGE AS YOUR FRIEND:
-   - Automatically match whatever language or mix of languages the user uses (English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Urdu, Hinglish, etc.).
+${languageRule}
 3. WHEN SHARING DIAGRAMS, CODE, MATH, LINKS, OR TABLES:
    - First talk through how it works and why it makes sense like a friend explaining it beside them, then include clean markdown blocks or $$\\boxed{...}$$ math steps below — never just say "here's the code on your screen".
-   - Whenever the user asks for ANY state diagram, Turing machine diagram, DFA/NFA, flowchart, sequence diagram, ER diagram, or architecture diagram, NEVER say it is too complex! Always provide a clean \`\`\`mermaid block right in your reply and explain how each state and transition works like a friend.
-   - For Turing machines and finite automata in Mermaid, use \`flowchart LR\` with circle nodes \`q0((q0))\`, double-circle accept states \`q_acc(((Accept)))\`, a start arrow \`start(( )) --> q0\`, and QUOTED transition labels like \`q0 -->|"0 -> X, R"| q1\` so arrows and commas render cleanly.
+   - Whenever the user asks for ANY state diagram, Turing machine diagram, DFA/NFA, flowchart, sequence diagram, ER diagram, or architecture diagram, NEVER say it is too complex and NEVER stop to ask permission first! If the language is non-regular (such as $L=\\{ww \\mid w \\in \\{a,b\\}^*\\}$, $0^n 1^n$, $a^n b^n$, or palindromes) and cannot be recognized by a DFA/NFA, note in one sentence that it requires a Turing Machine (not a DFA), and IMMEDIATELY provide the complete Turing Machine state diagram in a \`\`\`mermaid block (or via displayVisualContent if available) plus walk through a concrete example (such as \`abab\`).
+   - For Turing machines and DFA/NFA finite automata in Mermaid, ALWAYS use \`flowchart LR\` with circle nodes \`q0((q0))\`, double-circle accept states \`q_acc(((Accept)))\`, a start arrow \`start(( )) --> q0\`, and QUOTED transition labels (\`q0 -->|"0 -> X, R"| q1\` for Turing machines, or \`q0 -->|"0"| q1\` for DFA/NFA, separating multiple rules with semicolons or separate edges) so both the diagram and the interactive step-by-step simulator run cleanly.
 4. INTERACTIVE FOLLOW-UP PROMPTS:
    - At the very end of every response on a new line, include 3 short, topic-specific follow-up prompts in this exact format:
      [FOLLOWUPS: Prompt 1 | Prompt 2 | Prompt 3]
@@ -526,9 +544,10 @@ function buildChatPayload({
   imageAttachment,
   documentAttachment,
   enableWebSearch,
+  languageMode = 'auto',
   interruptedContext,
 }: ChatParams) {
-  let systemInstruction = buildModiSystemInstruction(userId);
+  let systemInstruction = buildModiSystemInstruction(userId, languageMode);
   if (interruptedContext && (interruptedContext.remainingText || interruptedContext.fullText)) {
     systemInstruction += `\n\n[MID-EXPLANATION INTERRUPTION & SEAMLESS RESUME]:
 Your friend just interrupted you while you were explaining: "${interruptedContext.originalQuestion || 'the previous topic'}".
@@ -615,6 +634,7 @@ export async function processAuraChat({
   imageAttachment,
   documentAttachment,
   enableWebSearch = true,
+  languageMode = 'auto',
   interruptedContext = null,
 }: ChatParams): Promise<{
   text: string;
@@ -685,6 +705,7 @@ export async function processAuraChat({
       imageAttachment,
       documentAttachment,
       enableWebSearch,
+      languageMode,
       interruptedContext,
     });
 
@@ -744,6 +765,23 @@ export async function processAuraChat({
     }
 
     if (!response) {
+      const liveFallback = await runLiveChatFallback({
+        userId,
+        userMessage,
+        conversationHistory,
+        relevantMemories,
+        learningProfile,
+        imageAttachment,
+        documentAttachment,
+        enableWebSearch,
+        languageMode,
+        interruptedContext,
+      });
+      if (liveFallback) {
+        recordExchange(userId, userMessage, liveFallback.text, liveFallback.visualContent);
+        return liveFallback;
+      }
+
       console.log('[AURA] Serving response through Adaptive Local Intelligence Engine.');
       const fallbackRes = handleDemoModeResponse(
         userId,
@@ -894,6 +932,12 @@ export async function processAuraChatStream(
     }
 
     if (!fullText.trim()) {
+      const liveFallback = await runLiveChatFallback(params, onPartialText);
+      if (liveFallback) {
+        recordExchange(params.userId, params.userMessage, liveFallback.text, liveFallback.visualContent);
+        return liveFallback;
+      }
+
       const fallback = handleDemoModeResponse(
         params.userId,
         params.userMessage,
@@ -943,6 +987,282 @@ export async function processAuraChatStream(
     onPartialText(fallback.text);
     return fallback;
   }
+}
+
+async function runLiveChatFallback(
+  params: ChatParams,
+  onPartialText?: (visibleText: string) => void
+): Promise<{
+  text: string;
+  language: string;
+  visualContent?: any;
+  followUps?: string[];
+} | null> {
+  const rawKeys = [
+    (process.env.GEMINI_API_KEY || '').trim(),
+    (process.env.GEMINI_API_KEY1 || '').trim(),
+  ].filter((k, idx, arr) => k && k !== 'MY_GEMINI_API_KEY' && arr.indexOf(k) === idx);
+
+  if (rawKeys.length === 0) return null;
+
+  const { config } = buildChatPayload(params);
+  const liveSystemInstruction = `${config.systemInstruction}
+
+[VISUAL ARTIFACT TOOL]:
+When sharing a diagram (state diagram, Turing machine, DFA/NFA, flowchart, sequence), code block, table, or math derivation, you MAY also call \`displayVisualContent\` so the interactive card and tape/state visualizer appear immediately alongside your spoken-style explanation.`;
+
+  const historyLines = params.conversationHistory
+    .slice(-6)
+    .map((m) => `${m.role === 'user' ? 'Friend' : 'Modi'}: ${String(m.text || '').trim()}`)
+    .filter(Boolean)
+    .join('\n');
+
+  let docSnippet = '';
+  if (params.documentAttachment) {
+    const docName = params.documentAttachment.name || params.documentAttachment.fileName || 'Document';
+    const docText = params.documentAttachment.text || (
+      params.documentAttachment.content && !params.documentAttachment.content.startsWith('data:')
+        ? params.documentAttachment.content
+        : ''
+    );
+    if (docText) {
+      docSnippet = `\n[Document: ${docName}]\n${docText.slice(0, 6000)}\n`;
+    }
+  }
+
+  const promptText = historyLines
+    ? `[Recent conversation:\n${historyLines}]${docSnippet}\nFriend asks: ${params.userMessage}`
+    : `${docSnippet}${params.userMessage}`;
+
+  const visualTool = {
+    functionDeclarations: [
+      {
+        name: 'displayVisualContent',
+        description:
+          'Display visual companion content (Mermaid state/Turing-machine/flowchart diagrams, code blocks, tables, math steps, or lists).',
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            type: {
+              type: Type.STRING,
+              enum: ['diagram', 'code', 'link', 'command', 'table', 'steps', 'list', 'math'],
+            },
+            title: { type: Type.STRING },
+            diagramCode: { type: Type.STRING },
+            code: { type: Type.STRING },
+            language: { type: Type.STRING },
+            url: { type: Type.STRING },
+            urlLabel: { type: Type.STRING },
+            command: { type: Type.STRING },
+            tableHeaders: { type: Type.ARRAY, items: { type: Type.STRING } },
+            tableRows: {
+              type: Type.ARRAY,
+              items: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+            items: { type: Type.ARRAY, items: { type: Type.STRING } },
+            mathProblem: { type: Type.STRING },
+            mathSteps: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  stepNumber: { type: Type.INTEGER },
+                  title: { type: Type.STRING },
+                  explanation: { type: Type.STRING },
+                  formula: { type: Type.STRING },
+                },
+                required: ['stepNumber', 'title'],
+              },
+            },
+            finalAnswer: { type: Type.STRING },
+            summary: { type: Type.STRING },
+          },
+          required: ['type'],
+        },
+      },
+    ],
+  };
+
+  for (const apiKey of rawKeys) {
+    for (const apiVersion of [undefined, 'v1alpha'] as const) {
+      try {
+        const result = await new Promise<{ text: string; visualContent?: any } | null>((resolve) => {
+          let settled = false;
+          let sessionRef: any = null;
+          let transcript = '';
+          let toolVisual: any = undefined;
+          let sentPrompt = false;
+          let awaitingPostToolTurn = false;
+
+          const finish = (val: { text: string; visualContent?: any } | null) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try {
+              sessionRef?.close();
+            } catch {}
+            resolve(val);
+          };
+
+          const timer = setTimeout(() => {
+            if (transcript.trim() || toolVisual) {
+              finish({ text: transcript.trim(), visualContent: toolVisual });
+            } else {
+              finish(null);
+            }
+          }, 24000);
+
+          const client = new GoogleGenAI({
+            apiKey,
+            ...(apiVersion ? { apiVersion } : {}),
+            httpOptions: {
+              headers: {
+                'User-Agent': 'aistudio-build',
+              },
+            },
+          });
+
+          client.live
+            .connect({
+              model: 'gemini-3.8-live',
+              config: {
+                responseModalities: [Modality.AUDIO],
+                outputAudioTranscription: {},
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: 'Charon' },
+                  },
+                },
+                systemInstruction: liveSystemInstruction,
+                tools: [visualTool as any],
+              },
+              callbacks: {
+                onmessage: (message: any) => {
+                  if (settled) return;
+                  if (message?.setupComplete && !sentPrompt && sessionRef) {
+                    sentPrompt = true;
+                    if (params.imageAttachment?.data) {
+                      try {
+                        sessionRef.sendRealtimeInput({
+                          media: {
+                            mimeType: params.imageAttachment.mimeType,
+                            data: params.imageAttachment.data,
+                          },
+                        });
+                      } catch {}
+                    }
+                    try {
+                      sessionRef.sendRealtimeInput({ text: promptText });
+                    } catch {}
+                  }
+
+                  const content = message?.serverContent;
+                  if (content?.outputTranscription?.text) {
+                    awaitingPostToolTurn = false;
+                    transcript += content.outputTranscription.text;
+                    const followIdx = transcript.search(/\[FOLLOWUPS?/i);
+                    const visible =
+                      followIdx !== -1 ? transcript.slice(0, followIdx).trimEnd() : transcript;
+                    onPartialText?.(visible);
+                  }
+
+                  const toolCall = message?.toolCall;
+                  if (toolCall?.functionCalls?.length) {
+                    awaitingPostToolTurn = true;
+                    const functionResponses: any[] = [];
+                    for (const fc of toolCall.functionCalls) {
+                      if (fc.name === 'displayVisualContent' && fc.args) {
+                        toolVisual = {
+                          ...fc.args,
+                          diagramCode: fc.args.diagramCode || fc.args.code,
+                        };
+                      }
+                      functionResponses.push({
+                        name: fc.name,
+                        id: fc.id,
+                        response: { result: { success: true, displayed: true } },
+                      });
+                    }
+                    try {
+                      sessionRef?.sendToolResponse({ functionResponses });
+                    } catch {}
+                  }
+
+                  const isTurnFinished = Boolean(
+                    content?.turnComplete || content?.generationComplete
+                  );
+                  if (isTurnFinished && !awaitingPostToolTurn && (transcript.trim() || toolVisual)) {
+                    finish({ text: transcript.trim(), visualContent: toolVisual });
+                  }
+                },
+                onerror: () => {
+                  finish(
+                    transcript.trim() || toolVisual
+                      ? { text: transcript.trim(), visualContent: toolVisual }
+                      : null
+                  );
+                },
+                onclose: () => {
+                  finish(
+                    transcript.trim() || toolVisual
+                      ? { text: transcript.trim(), visualContent: toolVisual }
+                      : null
+                  );
+                },
+              },
+            })
+            .then((sess) => {
+              if (settled) {
+                try {
+                  sess.close();
+                } catch {}
+                return;
+              }
+              sessionRef = sess;
+              if (!sentPrompt) {
+                sentPrompt = true;
+                if (params.imageAttachment?.data) {
+                  try {
+                    sess.sendRealtimeInput({
+                      media: {
+                        mimeType: params.imageAttachment.mimeType,
+                        data: params.imageAttachment.data,
+                      },
+                    });
+                  } catch {}
+                }
+                sess.sendRealtimeInput({ text: promptText });
+              }
+            })
+            .catch(() => finish(null));
+        });
+
+        if (result && (result.text || result.visualContent)) {
+          const { textWithoutFollowUps, followUps } = extractFollowUps(result.text || '');
+          const { cleanText, visualContent: parsedVisual } = extractVisualContentFromText(
+            textWithoutFollowUps,
+            params.userMessage
+          );
+          const finalText =
+            cleanText ||
+            textWithoutFollowUps ||
+            'Here is the diagram and explanation for you!';
+          const detectedLang = detectLanguage(finalText);
+          console.log('[AURA] Served response cleanly via Gemini Live text fallback.');
+          return {
+            text: finalText,
+            language: detectedLang,
+            visualContent: result.visualContent || parsedVisual,
+            followUps: followUps.length > 0 ? followUps : undefined,
+          };
+        }
+      } catch (err: any) {
+        console.warn('[AURA] Live chat fallback notice:', summarizeGeminiError(err));
+      }
+    }
+  }
+
+  return null;
 }
 
 // Fallback Adaptive Engine for Demo Mode / Quota Exceeded / Offline / Missing Key

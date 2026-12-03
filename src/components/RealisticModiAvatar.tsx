@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import type { AssistantState, PortraitFraming, Viseme } from "../types/avatar";
+import type { AssistantState, AvatarReaction, PortraitFraming, Viseme } from "../types/avatar";
 
 interface RealisticModiAvatarProps {
   backdropColor: string;
@@ -11,6 +11,7 @@ interface RealisticModiAvatarProps {
   viseme: Viseme;
   micLevel?: number;
   activeWordIndex: number;
+  reaction?: AvatarReaction;
   onTriggerSpeak: () => void;
 }
 
@@ -454,6 +455,7 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
   viseme,
   micLevel = 0,
   activeWordIndex,
+  reaction = "neutral",
   onTriggerSpeak,
 }) => {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -486,6 +488,7 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
     viseme,
     micLevel,
     activeWordIndex,
+    reaction,
     reducedMotion,
   });
   stateRef.current = {
@@ -498,6 +501,7 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
     viseme,
     micLevel,
     activeWordIndex,
+    reaction,
     reducedMotion,
   };
 
@@ -508,6 +512,8 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
     headX: 0,
     headY: 0,
     headTilt: 0,
+    torsoShiftX: 0,
+    torsoTilt: 0,
     saccadeX: 0,
     saccadeY: 0,
     nextSaccadeAt: 1.8,
@@ -520,6 +526,11 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
     browFocus: 0,
     eyeWide: 0,
     speakNodEnergy: 0,
+    listenNodEnergy: 0,
+    thinkPoseEnergy: 0,
+    reactionTimer: 0,
+    activeReaction: "neutral" as AvatarReaction,
+    lastReactionProp: "neutral" as AvatarReaction,
     mouth: {
       w: 18,
       h: 0,
@@ -634,10 +645,25 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
         mouthOpenness: openness,
         viseme: currentViseme,
         micLevel: mic,
+        reaction: currentReaction,
         reducedMotion: noMotion,
       } = stateRef.current;
 
       const a = animRef.current;
+
+      if (currentReaction !== a.lastReactionProp) {
+        a.lastReactionProp = currentReaction;
+        if (currentReaction !== "neutral") {
+          a.activeReaction = currentReaction;
+          a.reactionTimer = 1.65;
+        }
+      }
+      if (a.reactionTimer > 0) {
+        a.reactionTimer = Math.max(0, a.reactionTimer - dt);
+        if (a.reactionTimer === 0) {
+          a.activeReaction = "neutral";
+        }
+      }
 
       // 1. Natural blinking schedule (varied intervals + occasional double blink)
       if (noMotion) {
@@ -711,30 +737,65 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
       a.lookX = damp(a.lookX, desiredLookX, 9.5, dt);
       a.lookY = damp(a.lookY, desiredLookY, 9.5, dt);
 
-      // 4. Facial expression targets per AssistantState
+      // 4. Facial expression & gesture targets per AssistantState + active Reaction
       let targetSmile = 0.28;
       let targetBrowLift = 0;
       let targetBrowFocus = 0;
       let targetEyeWide = 0;
 
-      if (state === "listening") {
-        targetSmile = 0.38;
-        targetBrowLift = 1.6 + Math.min(1.0, mic * 1.4);
-        targetEyeWide = 0.45;
-      } else if (state === "thinking") {
+      const isThinkingPose = state === "thinking" || (loading && !speaking);
+      a.thinkPoseEnergy = damp(a.thinkPoseEnergy, !noMotion && isThinkingPose ? 1 : 0, 5.2, dt);
+
+      const listeningActive = state === "listening";
+      const micDrive = listeningActive && mic > 0.035 ? clamp(mic * 2.4, 0.4, 1.0) : listeningActive ? 0.16 : 0;
+      a.listenNodEnergy = damp(a.listenNodEnergy, !noMotion ? micDrive : 0, 7.5, dt);
+
+      if (listeningActive) {
+        targetSmile = 0.4 + a.listenNodEnergy * 0.14;
+        targetBrowLift = 1.6 + Math.min(1.2, mic * 1.6);
+        targetEyeWide = 0.45 + a.listenNodEnergy * 0.15;
+      } else if (isThinkingPose) {
         targetSmile = 0.08;
-        targetBrowLift = 0.4;
-        targetBrowFocus = 1.0;
-        targetEyeWide = -0.15;
-      } else if (state === "speaking") {
+        targetBrowLift = 0.35;
+        targetBrowFocus = 1.15;
+        targetEyeWide = -0.18;
+      } else if (state === "speaking" || speaking) {
         targetSmile = 0.42;
-        targetBrowLift = 0.8 + openness * 1.8;
-        targetEyeWide = 0.2 + openness * 0.25;
+        targetBrowLift = 0.85 + openness * 2.1;
+        targetEyeWide = 0.22 + openness * 0.28;
       } else if (state === "error") {
         targetSmile = 0.04;
         targetBrowLift = 0;
-        targetBrowFocus = 0.2;
+        targetBrowFocus = 0.25;
         targetEyeWide = 0;
+      }
+
+      const reactFactor = !noMotion && a.reactionTimer > 0
+        ? Math.sin(clamp(a.reactionTimer / 1.65, 0, 1) * Math.PI)
+        : 0;
+      let reactHeadY = 0;
+      let reactHeadTilt = 0;
+      let reactTorsoTilt = 0;
+
+      if (reactFactor > 0.01) {
+        if (a.activeReaction === "happy") {
+          targetSmile = Math.max(targetSmile, 0.78 * reactFactor);
+          targetBrowLift += 1.2 * reactFactor;
+          reactHeadY = Math.sin(t * 7.5) * 2.6 * reactFactor;
+          reactHeadTilt = 0.016 * reactFactor;
+        } else if (a.activeReaction === "curious") {
+          targetBrowLift += 2.1 * reactFactor;
+          targetEyeWide += 0.5 * reactFactor;
+          reactHeadTilt = 0.032 * reactFactor;
+          reactHeadY = -1.2 * reactFactor;
+        } else if (a.activeReaction === "affirm") {
+          targetSmile = Math.max(targetSmile, 0.56 * reactFactor);
+          reactHeadY = Math.sin(t * 8.4) * 3.4 * reactFactor;
+          reactTorsoTilt = 0.008 * reactFactor;
+        } else if (a.activeReaction === "thoughtful") {
+          targetBrowFocus += 0.65 * reactFactor;
+          reactHeadTilt = -0.024 * reactFactor;
+        }
       }
 
       a.smileWeight = damp(a.smileWeight, targetSmile, 6.5, dt);
@@ -742,13 +803,13 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
       a.browFocus = damp(a.browFocus, targetBrowFocus, 6.5, dt);
       a.eyeWide = damp(a.eyeWide, targetEyeWide, 7.5, dt);
 
-      // 5. Natural Head Movement & Breathing (layered, non-repetitive, smoothly damped)
+      // 5. Natural Head & Torso Movement, Listening Nods, and Thinking Pose
       const breathWave = noMotion
         ? 0
         : Math.sin(t * 1.25) * 0.82 + Math.sin(t * 0.52) * 0.18;
-      const torsoBreathX = noMotion ? 0 : Math.sin(t * 0.37) * 0.7;
-      const torsoBreathY = breathWave * 2.3;
-      const torsoScale = 1 + (noMotion ? 0 : breathWave * 0.004);
+      const torsoBreathX = noMotion ? 0 : Math.sin(t * 0.37) * 0.75;
+      const torsoBreathY = breathWave * 2.3 + a.listenNodEnergy * 1.1;
+      const torsoScale = 1 + (noMotion ? 0 : breathWave * 0.004 + a.listenNodEnergy * 0.006);
 
       const organicSwayX = noMotion
         ? 0
@@ -765,31 +826,49 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
       const speakNodY =
         noMotion || !speaking
           ? 0
-          : Math.sin(t * 4.4) * (1.4 + a.speakNodEnergy * 2.6);
+          : Math.sin(t * 4.6) * (1.5 + a.speakNodEnergy * 3.1);
       const speakTilt =
         noMotion || !speaking
           ? 0
-          : Math.sin(t * 2.1) * (0.008 + a.speakNodEnergy * 0.012);
+          : Math.sin(t * 2.2) * (0.009 + a.speakNodEnergy * 0.015);
 
-      const stateHeadTilt =
-        state === "listening" ? 0.018 : state === "thinking" ? -0.022 : 0;
-      const stateHeadY =
-        state === "listening" ? 1.5 : state === "thinking" ? -1.2 : 0;
+      // Responsive listening head nods when user speaks
+      const listenNodY =
+        noMotion || !listeningActive
+          ? 0
+          : (Math.sin(t * 5.2) * 3.4 + 1.2) * a.listenNodEnergy;
+      const listenTilt =
+        noMotion || !listeningActive
+          ? 0
+          : (0.018 + Math.sin(t * 2.6) * 0.012) * a.listenNodEnergy;
+
+      // Distinct contemplative thinking pose
+      const thinkHeadX = 4.0 * a.thinkPoseEnergy;
+      const thinkHeadY = -2.4 * a.thinkPoseEnergy;
+      const thinkHeadTilt = -0.032 * a.thinkPoseEnergy;
+
+      const targetTorsoShiftX =
+        noMotion ? 0 : -2.2 * a.thinkPoseEnergy + (speaking ? Math.sin(t * 1.4) * 1.2 : 0);
+      const targetTorsoTilt =
+        noMotion ? 0 : -0.011 * a.thinkPoseEnergy + (listeningActive ? 0.007 * a.listenNodEnergy : 0) + reactTorsoTilt;
+
+      a.torsoShiftX = damp(a.torsoShiftX, targetTorsoShiftX, 4.5, dt);
+      a.torsoTilt = damp(a.torsoTilt, targetTorsoTilt, 4.5, dt);
 
       const targetHeadX =
-        gazeDeadzoneX * 3.8 + organicSwayX;
+        gazeDeadzoneX * 3.8 + organicSwayX + thinkHeadX;
       const targetHeadY =
-        gazeDeadzoneY * 2.6 + breathWave * 1.35 + speakNodY + stateHeadY;
+        gazeDeadzoneY * 2.6 + breathWave * 1.35 + speakNodY + listenNodY + thinkHeadY + reactHeadY;
       const targetHeadTilt =
         clamp(
-          gazeDeadzoneX * 0.022 + organicTilt + speakTilt + stateHeadTilt,
-          -0.048,
-          0.048
+          gazeDeadzoneX * 0.022 + organicTilt + speakTilt + listenTilt + thinkHeadTilt + reactHeadTilt,
+          -0.068,
+          0.068
         );
 
-      a.headX = damp(a.headX, noMotion ? 0 : targetHeadX, 4.8, dt);
-      a.headY = damp(a.headY, noMotion ? 0 : targetHeadY, 5.2, dt);
-      a.headTilt = damp(a.headTilt, noMotion ? 0 : targetHeadTilt, 4.5, dt);
+      a.headX = damp(a.headX, noMotion ? 0 : targetHeadX, 5.2, dt);
+      a.headY = damp(a.headY, noMotion ? 0 : targetHeadY, 5.8, dt);
+      a.headTilt = damp(a.headTilt, noMotion ? 0 : targetHeadTilt, 5.0, dt);
 
       // 6. Lip-sync target computation (stops immediately when !isSpeaking)
       const activeSpeech = speaking && openness > 0.02;
@@ -948,9 +1027,10 @@ export const RealisticModiAvatar: React.FC<RealisticModiAvatarProps> = ({
       ctx.scale(scale, scale);
       ctx.translate(-crop.sx, -crop.sy);
 
-      // ---- Layer 1: Stabilized Breathing Torso ----
+      // ---- Layer 1: Stabilized Breathing & Expressive Torso ----
       ctx.save();
-      ctx.translate(360 + torsoBreathX, 520 + torsoBreathY);
+      ctx.translate(360 + torsoBreathX + a.torsoShiftX, 520 + torsoBreathY);
+      ctx.rotate(a.torsoTilt);
       ctx.scale(torsoScale, torsoScale);
       ctx.translate(-360, -520);
       ctx.shadowColor = darkBg

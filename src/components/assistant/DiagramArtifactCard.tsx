@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 import {
   Check,
@@ -10,6 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import { VisualContentData } from '../../types';
+import {
+  parseMermaidAutomaton,
+  SimulationSnapshot,
+} from '../../utils/automatonSimulator';
+import { AutomatonSimulatorPanel } from './AutomatonSimulatorPanel';
 
 let mermaidInitialized = false;
 
@@ -75,6 +80,14 @@ export const DiagramArtifactCard: React.FC<DiagramArtifactCardProps> = ({ conten
   const [viewMode, setViewMode] = useState<'diagram' | 'source'>('diagram');
   const [showLightbox, setShowLightbox] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [activeSnapshot, setActiveSnapshot] = useState<SimulationSnapshot | null>(null);
+  const inlineSvgHostRef = useRef<HTMLDivElement | null>(null);
+  const lightboxSvgHostRef = useRef<HTMLDivElement | null>(null);
+
+  const parsedMachine = useMemo(
+    () => parseMermaidAutomaton(diagramSource, title),
+    [diagramSource, title]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -115,6 +128,99 @@ export const DiagramArtifactCard: React.FC<DiagramArtifactCardProps> = ({ conten
       cancelled = true;
     };
   }, [diagramSource, uniqueId]);
+
+  useEffect(() => {
+    if (!renderedSvg || !parsedMachine) return;
+    const activeIds = new Set(activeSnapshot?.activeStates || []);
+    const status = activeSnapshot?.status || 'ready';
+
+    const highlightContainer = (container: HTMLDivElement | null) => {
+      if (!container) return;
+      const nodeEls = container.querySelectorAll<SVGGElement>('g.node');
+      nodeEls.forEach((nodeEl) => {
+        const rawId = nodeEl.getAttribute('id') || '';
+        const textContent = (nodeEl.textContent || '').trim();
+        let matchedStateId: string | null = null;
+
+        for (const stateId of Object.keys(parsedMachine.states)) {
+          const escaped = stateId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const idPattern = new RegExp(`(?:^|-)${escaped}(?:-\\d+)?$`);
+          if (idPattern.test(rawId)) {
+            matchedStateId = stateId;
+            break;
+          }
+          const stateLabel = parsedMachine.states[stateId].label;
+          if (
+            textContent &&
+            (textContent === stateId || textContent === stateLabel)
+          ) {
+            matchedStateId = stateId;
+            break;
+          }
+        }
+
+        const isActive = matchedStateId !== null && activeIds.has(matchedStateId);
+        const shapes = nodeEl.querySelectorAll<SVGElement>(
+          'circle, rect, polygon, path, ellipse'
+        );
+
+        shapes.forEach((shape) => {
+          if (!shape.dataset.origStroke) {
+            shape.dataset.origStroke = shape.getAttribute('stroke') || '';
+            shape.dataset.origStrokeWidth = shape.getAttribute('stroke-width') || '';
+            shape.dataset.origFill = shape.getAttribute('fill') || '';
+          }
+
+          if (isActive) {
+            const accentStroke =
+              status === 'accepted'
+                ? '#10b981'
+                : status === 'rejected'
+                  ? '#f43f5e'
+                  : '#22d3ee';
+            const accentFill =
+              status === 'accepted'
+                ? '#064e3b'
+                : status === 'rejected'
+                  ? '#4c0519'
+                  : '#083344';
+            shape.setAttribute('stroke', accentStroke);
+            shape.setAttribute('stroke-width', '3.2');
+            shape.setAttribute('fill', accentFill);
+          } else {
+            if (shape.dataset.origStroke) {
+              shape.setAttribute('stroke', shape.dataset.origStroke);
+            } else {
+              shape.removeAttribute('stroke');
+            }
+            if (shape.dataset.origStrokeWidth) {
+              shape.setAttribute('stroke-width', shape.dataset.origStrokeWidth);
+            } else {
+              shape.removeAttribute('stroke-width');
+            }
+            if (shape.dataset.origFill) {
+              shape.setAttribute('fill', shape.dataset.origFill);
+            } else {
+              shape.removeAttribute('fill');
+            }
+          }
+        });
+
+        nodeEl.style.filter = isActive
+          ? status === 'accepted'
+            ? 'drop-shadow(0 0 10px rgba(16, 185, 129, 0.7))'
+            : status === 'rejected'
+              ? 'drop-shadow(0 0 10px rgba(244, 63, 94, 0.7))'
+              : 'drop-shadow(0 0 10px rgba(34, 211, 238, 0.75))'
+          : '';
+      });
+    };
+
+    highlightContainer(inlineSvgHostRef.current);
+    if (showLightbox) {
+      highlightContainer(lightboxSvgHostRef.current);
+    }
+  }, [renderedSvg, parsedMachine, activeSnapshot, showLightbox, viewMode]);
 
   const handleCopySource = () => {
     if (!diagramSource) return;
@@ -216,6 +322,7 @@ export const DiagramArtifactCard: React.FC<DiagramArtifactCardProps> = ({ conten
       {/* Body */}
       {viewMode === 'diagram' && renderedSvg ? (
         <div
+          ref={inlineSvgHostRef}
           onClick={() => setShowLightbox(true)}
           className="p-4 bg-[#020617] overflow-x-auto flex items-center justify-center cursor-pointer [&_svg]:max-w-full [&_svg]:h-auto"
           dangerouslySetInnerHTML={{ __html: renderedSvg }}
@@ -229,6 +336,13 @@ export const DiagramArtifactCard: React.FC<DiagramArtifactCardProps> = ({ conten
           )}
           <pre className="whitespace-pre">{diagramSource}</pre>
         </div>
+      )}
+
+      {viewMode === 'diagram' && parsedMachine && (
+        <AutomatonSimulatorPanel
+          machine={parsedMachine}
+          onSnapshotChange={setActiveSnapshot}
+        />
       )}
 
       {content.summary && (
@@ -264,10 +378,19 @@ export const DiagramArtifactCard: React.FC<DiagramArtifactCardProps> = ({ conten
               </button>
             </div>
           </div>
-          <div
-            className="flex-1 overflow-auto rounded-2xl border border-slate-800 bg-[#020617] p-6 flex items-center justify-center [&_svg]:max-w-full [&_svg]:max-h-full [&_svg]:h-auto"
-            dangerouslySetInnerHTML={{ __html: renderedSvg }}
-          />
+          <div className="flex-1 overflow-auto rounded-2xl border border-slate-800 bg-[#020617] flex flex-col">
+            <div
+              ref={lightboxSvgHostRef}
+              className="flex-1 p-6 flex items-center justify-center [&_svg]:max-w-full [&_svg]:max-h-full [&_svg]:h-auto"
+              dangerouslySetInnerHTML={{ __html: renderedSvg }}
+            />
+            {parsedMachine && (
+              <AutomatonSimulatorPanel
+                machine={parsedMachine}
+                onSnapshotChange={setActiveSnapshot}
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

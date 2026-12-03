@@ -865,7 +865,8 @@ export function useVoiceEngine({
           const userParam = encodeURIComponent(userId || 'default');
           const avatarParam = encodeURIComponent(avatarNameRef.current || 'Modi');
           const styleParam = encodeURIComponent(deliveryStyleRef.current || 'warm');
-          const wsUrl = `${wsProtocol}//${window.location.host}/api/live-assistant?userId=${userParam}&voiceName=${voiceParam}&avatarName=${avatarParam}&style=${styleParam}`;
+          const langParam = encodeURIComponent(settingsRef.current.languageMode || 'auto');
+          const wsUrl = `${wsProtocol}//${window.location.host}/api/live-assistant?userId=${userParam}&voiceName=${voiceParam}&avatarName=${avatarParam}&style=${styleParam}&lang=${langParam}`;
           const ws = new WebSocket(wsUrl);
           activeGlobalLiveWs = ws;
           liveWsRef.current = ws;
@@ -1403,7 +1404,10 @@ export function useVoiceEngine({
             const utterance = new SpeechSynthesisUtterance(currentChunkText);
             activeUtterances.add(utterance);
             utterance.rate = Math.min(1.35, Math.max(0.75, settingsRef.current.voiceSpeed || 1.0));
-            utterance.pitch = 0.92;
+            utterance.pitch = Math.min(
+              1.35,
+              Math.max(0.7, 0.92 * (settingsRef.current.voicePitch ?? 1.0))
+            );
             utterance.volume = 1.0;
             if (lang && lang !== 'en') {
               utterance.lang = lang;
@@ -1573,6 +1577,10 @@ export function useVoiceEngine({
             const source = ctx.createBufferSource();
             source.buffer = audioBuffer;
             source.playbackRate.value = Math.min(1.25, Math.max(0.85, settingsRef.current.voiceSpeed || 1.0));
+            const pitchMultiplier = settingsRef.current.voicePitch ?? 1.0;
+            if (Math.abs(pitchMultiplier - 1.0) > 0.01 && 'detune' in source) {
+              source.detune.value = Math.max(-350, Math.min(350, (pitchMultiplier - 1.0) * 500));
+            }
             source.connect(targetNode);
             registerActiveBufferSource(source);
             activeBufferSourceRef.current = source;
@@ -1763,6 +1771,7 @@ export function useVoiceEngine({
           JSON.stringify({
             type: 'text',
             text: clean,
+            languageMode: settingsRef.current.languageMode || 'auto',
             interruptedContext: options?.interruptedContext || undefined,
             conversationHistory: sentHistory,
           })
