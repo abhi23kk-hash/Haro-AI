@@ -1,0 +1,25 @@
+[
+  {
+    "id": "note_1",
+    "userId": "user_abhishek",
+    "title": "Revise Binary Trees",
+    "content": "Review difference between pre-order, in-order, and post-order traversals before tomorrow.",
+    "tags": [
+      "DSA",
+      "Trees",
+      "Urgent"
+    ],
+    "createdAt": "2026-12-03T08:09:42.882Z"
+  },
+  {
+    "id": "note_2",
+    "userId": "user_abhishek",
+    "title": "Placement Practice List",
+    "content": "Finish 2 medium tree problems on LeetCode and dynamic programming memoization template.",
+    "tags": [
+      "Placement",
+      "Plan"
+    ],
+    "createdAt": "2026-12-02T08:09:42.882Z"
+  }
+]

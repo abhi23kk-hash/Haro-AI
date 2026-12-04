@@ -5,6 +5,10 @@ import { prepareTextForSpeech } from '../src/utils/speechSanitizer.ts';
 import { detectImageGenerationIntent } from '../src/utils/imageIntent.ts';
 import { extractVisualContentFromText } from '../src/utils/visualContentParser.ts';
 import {
+  buildDeterministicVisualizerFromPrompt,
+  normalizeVisualizerSpec,
+} from '../src/utils/universalVisualizerEngine.ts';
+import {
   recordExchange,
   resolveConversationReferences,
   buildMemoryContextPrompt,
@@ -417,8 +421,9 @@ export async function generateGeminiImage(
               continue;
             }
 
-            const imageUrl = `data:${mimeType};base64,${rawBase64}`;
-            console.log(`[AURA ImageGen] Successfully generated image! Model: ${modelName}, Size: ${buffer.length} bytes`);
+            const rawImageUrl = `data:${mimeType};base64,${rawBase64}`;
+            const imageUrl = storage.saveImageDataUrl(rawImageUrl, 'gen');
+            console.log(`[AURA ImageGen] Successfully generated image! Model: ${modelName}, Size: ${buffer.length} bytes, URL: ${imageUrl}`);
 
             return {
               success: true,
@@ -448,7 +453,10 @@ export async function generateGeminiImage(
   if (cfCreds.tokens.length > 0) {
     const cfResult = await generateCloudflareImage(cleanPrompt);
     if (cfResult.success && cfResult.imageUrl) {
-      return cfResult;
+      return {
+        ...cfResult,
+        imageUrl: storage.saveImageDataUrl(cfResult.imageUrl, 'gen'),
+      };
     }
     lastError = cfResult.error || lastError;
   }
@@ -528,6 +536,9 @@ ${languageRule}
    - First talk through how it works and why it makes sense like a friend explaining it beside them, then include clean markdown blocks or $$\\boxed{...}$$ math steps below — never just say "here's the code on your screen".
    - Whenever the user asks for ANY state diagram, Turing machine diagram, DFA/NFA, flowchart, sequence diagram, ER diagram, or architecture diagram, NEVER say it is too complex and NEVER stop to ask permission first! If the language is non-regular (such as $L=\\{ww \\mid w \\in \\{a,b\\}^*\\}$, $0^n 1^n$, $a^n b^n$, or palindromes) and cannot be recognized by a DFA/NFA, note in one sentence that it requires a Turing Machine (not a DFA), and IMMEDIATELY provide the complete Turing Machine state diagram in a \`\`\`mermaid block (or via displayVisualContent if available) plus walk through a concrete example (such as \`abab\`).
    - For Turing machines and DFA/NFA finite automata in Mermaid, ALWAYS use \`flowchart LR\` with circle nodes \`q0((q0))\`, double-circle accept states \`q_acc(((Accept)))\`, a start arrow \`start(( )) --> q0\`, and QUOTED transition labels (\`q0 -->|"0 -> X, R"| q1\` for Turing machines, or \`q0 -->|"0"| q1\` for DFA/NFA, separating multiple rules with semicolons or separate edges) so both the diagram and the interactive step-by-step simulator run cleanly.
+   - UNIVERSAL STEP-BY-STEP VISUALIZER: Whenever the user asks to visualize, animate, dry-run, or simulate step-by-step ANY algorithm, sorting, searching, tree/graph traversal (BFS, DFS, Dijkstra, MST, topological sort), stack/queue/linked-list, dynamic programming table, recursion call tree, OS CPU scheduling, or math/physics simulation (other than DFA/NFA/Turing Machines which use \`\`\`mermaid), IMMEDIATELY include a fenced \`\`\`visualizer JSON block (never ask permission first!) matching:
+     {"mode":"array"|"graph"|"stack_queue"|"matrix"|"timeline"|"canvas","algorithmId":"optional_id","title":"...","subtitle":"...","inputLabel":"...","defaultInput":"...","pseudocode":["line 1","..."],"frames":[{"title":"...","explanation":"...","codeLine":1,"variables":{"i":0},"array":[...],"activeIndices":[...],"swapIndices":[...],"sortedIndices":[...],"pointers":[{"index":0,"label":"i"}]}]}
+     Use mode-specific fields per frame: \`array\`/\`activeIndices\`/\`swapIndices\`/\`sortedIndices\`/\`pointers\` for array; \`nodes\` (\`{id,label,state,badge}\`)/\`edges\` (\`{from,to,weight,directed,state}\`)/\`frontier\` for graph/recursion trees; \`containers\` (\`{name,kind,items}\`) for stack/queue/list; \`headers\`/\`rowLabels\`/\`grid\`/\`activeCell\`/\`dependencyCells\` for DP matrix; \`lanes\`/\`currentTime\` for timeline; \`plot\` (\`{xRange,yRange,curvePoints,bodies,vectors,markers}\`) for physics/math canvas. Include 6 to 14 concrete step frames!
 4. INTERACTIVE FOLLOW-UP PROMPTS:
    - At the very end of every response on a new line, include 3 short, topic-specific follow-up prompts in this exact format:
      [FOLLOWUPS: Prompt 1 | Prompt 2 | Prompt 3]
@@ -1045,10 +1056,15 @@ When sharing a diagram (state diagram, Turing machine, DFA/NFA, flowchart, seque
           properties: {
             type: {
               type: Type.STRING,
-              enum: ['diagram', 'code', 'link', 'command', 'table', 'steps', 'list', 'math'],
+              enum: ['diagram', 'visualizer', 'code', 'link', 'command', 'table', 'steps', 'list', 'math'],
             },
             title: { type: Type.STRING },
             diagramCode: { type: Type.STRING },
+            visualizerJson: {
+              type: Type.STRING,
+              description:
+                'JSON string for type "visualizer": {mode:"array"|"graph"|"stack_queue"|"matrix"|"timeline"|"canvas", title, algorithmId?, inputLabel?, defaultInput?, pseudocode?, frames:[...]}',
+            },
             code: { type: Type.STRING },
             language: { type: Type.STRING },
             url: { type: Type.STRING },
@@ -1172,9 +1188,22 @@ When sharing a diagram (state diagram, Turing machine, DFA/NFA, flowchart, seque
                     const functionResponses: any[] = [];
                     for (const fc of toolCall.functionCalls) {
                       if (fc.name === 'displayVisualContent' && fc.args) {
+                        const rawArgs: any = fc.args;
+                        let parsedVis = rawArgs.visualizer;
+                        if (!parsedVis && typeof rawArgs.visualizerJson === 'string') {
+                          try {
+                            parsedVis = JSON.parse(rawArgs.visualizerJson);
+                          } catch {
+                            parsedVis = undefined;
+                          }
+                        }
+                        if (parsedVis && typeof parsedVis === 'object') {
+                          parsedVis = normalizeVisualizerSpec(parsedVis);
+                        }
                         toolVisual = {
-                          ...fc.args,
-                          diagramCode: fc.args.diagramCode || fc.args.code,
+                          ...rawArgs,
+                          diagramCode: rawArgs.diagramCode || rawArgs.code,
+                          ...(parsedVis ? { visualizer: parsedVis, title: parsedVis.title || rawArgs.title } : {}),
                         };
                       }
                       functionResponses.push({
@@ -1825,6 +1854,19 @@ int main() {
           'Click "Install Now" and wait for setup to finish',
           'Open your terminal or command prompt and verify by typing: python --version',
         ],
+      },
+    };
+  }
+
+  const autoVisualizer = buildDeterministicVisualizerFromPrompt(userMessage);
+  if (autoVisualizer) {
+    return {
+      text: `Let's walk through ${autoVisualizer.title} step by step! Press Play or use Step to inspect each state transition, watch how the variables update, and try entering your own custom input right below.`,
+      language: 'en',
+      visualContent: {
+        type: 'visualizer',
+        title: autoVisualizer.title,
+        visualizer: autoVisualizer,
       },
     };
   }

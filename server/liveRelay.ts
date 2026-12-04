@@ -90,7 +90,8 @@ ${languageRuleLine}
 4. VISUAL HELPERS WITHOUT SCREEN BRUSH-OFFS:
    - Only call displayVisualContent when the user genuinely needs to copy code, click a link, see a math breakdown/table, or view a technical diagram, and even then keep explaining the full idea directly aloud like a friend beside them without mentioning "screen".
    - Whenever the user asks for a state diagram, Turing machine diagram, DFA/NFA, flowchart, sequence diagram, ER/class diagram, or architecture diagram: NEVER say it is too complex, NEVER stop to ask permission first, and NEVER use generateImage for technical diagrams. If the user asks for a state diagram of a non-regular language like L={ww | w in {a,b}*}, 0^n1^n, a^nb^n, or palindromes, briefly note in one sentence that it requires a Turing Machine (not a DFA), and IMMEDIATELY call displayVisualContent with type: 'diagram', a clear title, and valid Mermaid syntax in diagramCode (for Turing machines and DFA/NFA automata, ALWAYS use "flowchart LR" with circle states like q0((q0)), double-circle accept states like q_acc(((Accept))), a start arrow start(( )) --> q0, and QUOTED transition labels — e.g. q0 -->|"0 -> X, R"| q1 for Turing machines or q0 -->|"0"| q1 for DFA/NFA, putting multiple rules on separate lines or semicolon-separated — so the interactive tape/state runner executes it cleanly). Walk through a concrete example aloud like a friend.
-   - When the user asks to generate, create, or draw an artistic photo, illustration, or artwork (not a technical/state diagram), call generateImage.
+   - Whenever the user asks to visualize, animate, dry-run, or trace step-by-step ANY algorithm, sorting, searching, graph/tree traversal (BFS, DFS, Dijkstra), stack/queue, DP table, recursion call tree, OS CPU scheduling, or physics/math simulation (other than finite automata / Turing machines), NEVER refuse! Immediately call displayVisualContent with type: 'visualizer', title, and visualizerJson (JSON string with {mode: 'array'|'graph'|'stack_queue'|'matrix'|'timeline'|'canvas', title, algorithmId, inputLabel, defaultInput, pseudocode, frames:[...]} containing 6–14 concrete step frames) while walking through how it works aloud like a friend.
+   - When the user asks to generate, create, or draw an artistic photo, illustration, or artwork (not a technical/state diagram or algorithm visualizer), call generateImage.
 5. Never reveal backend AI model or provider names.`;
 
       const tools: Tool[] = [
@@ -112,13 +113,13 @@ ${languageRuleLine}
             {
               name: 'displayVisualContent',
               description:
-                'Display visual companion content (vector state/Turing-machine/flowchart diagrams, code blocks, clickable website/portal links, terminal commands, comparison tables, step-by-step guides, math derivations, or structured lists) in the interface when content needs to be visualized, read, copied, or clicked.',
+                'Display visual companion content (vector state/Turing-machine/flowchart diagrams, universal step-by-step algorithm/simulation visualizers, code blocks, clickable website/portal links, terminal commands, comparison tables, step-by-step guides, math derivations, or structured lists) in the interface when content needs to be visualized, read, copied, or clicked.',
               parameters: {
                 type: Type.OBJECT,
                 properties: {
                   type: {
                     type: Type.STRING,
-                    enum: ['diagram', 'code', 'link', 'command', 'table', 'steps', 'list', 'math'],
+                    enum: ['diagram', 'visualizer', 'code', 'link', 'command', 'table', 'steps', 'list', 'math'],
                     description: 'Visual content type',
                   },
                   title: { type: Type.STRING, description: 'Title of the visual component' },
@@ -126,6 +127,11 @@ ${languageRuleLine}
                     type: Type.STRING,
                     description:
                       'Valid Mermaid diagram specification (e.g. flowchart LR with circle states ((q0)), accept states (((q_accept))), and quoted transition labels -->|"0 -> X, R"|) for state diagrams, Turing machines, automata, flowcharts, sequence, class, or ER diagrams',
+                  },
+                  visualizerJson: {
+                    type: Type.STRING,
+                    description:
+                      'JSON string for type "visualizer" containing {mode, title, algorithmId?, inputLabel?, defaultInput?, pseudocode?, frames:[...]} for interactive step-by-step Play/Pause/Step playback',
                   },
                   code: { type: Type.STRING, description: 'Full source code for code blocks' },
                   language: { type: Type.STRING, description: 'Programming language (e.g. python, cpp, javascript, bash, java)' },

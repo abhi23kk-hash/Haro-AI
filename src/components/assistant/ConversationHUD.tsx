@@ -15,6 +15,11 @@ import {
   CornerDownRight,
   Play,
   X,
+  History,
+  Download,
+  Printer,
+  BookmarkPlus,
+  BookmarkCheck,
 } from 'lucide-react';
 import { ChatMessage, AssistantState, InterruptedSpeechContext } from '../../types';
 import { VisualResponseCard } from './VisualResponseCard';
@@ -43,6 +48,12 @@ interface ConversationHUDProps {
   pausedTopic?: InterruptedSpeechContext | null;
   onResumeTopic?: () => void;
   onDismissPausedTopic?: () => void;
+  onOpenHistory?: () => void;
+  savedSessionsCount?: number;
+  onSaveMessageAsNote?: (message: ChatMessage) => void;
+  savedMessageIds?: Set<string>;
+  onExportMarkdown?: () => void;
+  onExportPdf?: () => void;
 }
 
 const STARTER_PROMPTS = [
@@ -68,6 +79,12 @@ export const ConversationHUD: React.FC<ConversationHUDProps> = ({
   pausedTopic,
   onResumeTopic,
   onDismissPausedTopic,
+  onOpenHistory,
+  savedSessionsCount = 0,
+  onSaveMessageAsNote,
+  savedMessageIds,
+  onExportMarkdown,
+  onExportPdf,
 }) => {
   const [inputText, setInputText] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -165,7 +182,7 @@ export const ConversationHUD: React.FC<ConversationHUDProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {(state === 'SPEAKING' || state === 'GREETING') && (
               <button
                 type="button"
@@ -185,6 +202,42 @@ export const ConversationHUD: React.FC<ConversationHUDProps> = ({
               >
                 <Mic className="w-3 h-3 text-cyan-400" />
                 <span>Talk Live</span>
+              </button>
+            )}
+
+            {onOpenHistory && (
+              <button
+                type="button"
+                onClick={onOpenHistory}
+                className="px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700 text-[11px] font-medium flex items-center gap-1 hover:bg-slate-700 hover:text-cyan-200 transition whitespace-nowrap shrink-0 cursor-pointer"
+                title="Open saved chats and study notes"
+              >
+                <History className="w-3 h-3 text-cyan-400" />
+                <span>History{savedSessionsCount > 0 ? ` (${savedSessionsCount})` : ''}</span>
+              </button>
+            )}
+
+            {hasUserAsked && onExportMarkdown && (
+              <button
+                type="button"
+                onClick={onExportMarkdown}
+                className="px-2 py-1 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700 text-[11px] font-medium flex items-center gap-1 hover:bg-slate-700 hover:text-cyan-200 transition whitespace-nowrap shrink-0 cursor-pointer"
+                title="Export conversation as Markdown study notes"
+              >
+                <Download className="w-3 h-3 text-cyan-400" />
+                <span>.md</span>
+              </button>
+            )}
+
+            {hasUserAsked && onExportPdf && (
+              <button
+                type="button"
+                onClick={onExportPdf}
+                className="px-2 py-1 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700 text-[11px] font-medium flex items-center gap-1 hover:bg-slate-700 hover:text-cyan-200 transition whitespace-nowrap shrink-0 cursor-pointer"
+                title="Export conversation as PDF study notes"
+              >
+                <Printer className="w-3 h-3 text-cyan-400" />
+                <span>PDF</span>
               </button>
             )}
 
@@ -225,10 +278,19 @@ export const ConversationHUD: React.FC<ConversationHUDProps> = ({
             if (isUser) {
               return (
                 <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-cyan-950/60 border border-cyan-500/35 px-4 py-2.5 text-slate-100 text-sm sm:text-base shadow-sm">
+                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-cyan-950/60 border border-cyan-500/35 px-4 py-2.5 text-slate-100 text-sm sm:text-base shadow-sm space-y-2">
                     <div className="text-[10px] font-mono text-cyan-400/90 mb-0.5 uppercase tracking-wider">
                       You
                     </div>
+                    {m.visualContent?.type === 'image' && m.visualContent.imageUrl && (
+                      <div className="rounded-xl overflow-hidden border border-cyan-500/30 bg-slate-950/60 max-w-xs">
+                        <img
+                          src={m.visualContent.imageUrl}
+                          alt={m.visualContent.title || 'Uploaded image'}
+                          className="max-h-56 w-auto object-contain block"
+                        />
+                      </div>
+                    )}
                     <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
                   </div>
                 </div>
@@ -243,6 +305,30 @@ export const ConversationHUD: React.FC<ConversationHUDProps> = ({
                       Modi
                     </span>
                     <div className="flex items-center gap-2">
+                      {onSaveMessageAsNote && (m.text.trim() || m.visualContent) && !m.isStreaming && m.id !== 'greeting_msg' && (
+                        <button
+                          type="button"
+                          onClick={() => onSaveMessageAsNote(m)}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer whitespace-nowrap shrink-0 ${
+                            savedMessageIds?.has(m.id)
+                              ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                              : 'bg-slate-800/70 hover:bg-slate-800 border-slate-700 text-slate-300 hover:text-cyan-200'
+                          }`}
+                          title="Save this explanation and visual artifact to Study Notes"
+                        >
+                          {savedMessageIds?.has(m.id) ? (
+                            <>
+                              <BookmarkCheck className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>Saved</span>
+                            </>
+                          ) : (
+                            <>
+                              <BookmarkPlus className="w-3.5 h-3.5 text-cyan-400" />
+                              <span>Save Note</span>
+                            </>
+                          )}
+                        </button>
+                      )}
                       {onSpeakMessage && m.text.trim() && !m.isStreaming && (
                         <button
                           type="button"
@@ -288,6 +374,7 @@ export const ConversationHUD: React.FC<ConversationHUDProps> = ({
                       <VisualResponseCard
                         content={m.visualContent}
                         onRetryImage={(p) => onSendMessage(`Generate an image of ${p}`)}
+                        onRequestCustomSimulation={(promptText) => onSendMessage(promptText)}
                       />
                     </div>
                   )}

@@ -23,14 +23,16 @@ import { VisualContentData } from '../../types';
 import { ImageArtifactCard } from './ImageArtifactCard';
 import { MathResponseCard } from './MathResponseCard';
 import { DiagramArtifactCard } from './DiagramArtifactCard';
+import { UniversalVisualizerCard } from './UniversalVisualizerCard';
 
 interface VisualResponseCardProps {
   content: VisualContentData;
   onOpenWebsite?: (url: string, title?: string) => void;
   onRetryImage?: (prompt: string) => void;
+  onRequestCustomSimulation?: (promptText: string) => void;
 }
 
-export const VisualResponseCard: React.FC<VisualResponseCardProps> = ({ content, onOpenWebsite, onRetryImage }) => {
+export const VisualResponseCard: React.FC<VisualResponseCardProps> = ({ content, onOpenWebsite, onRetryImage, onRequestCustomSimulation }) => {
   const [copied, setCopied] = useState(false);
   
   // Code runner state
@@ -594,6 +596,16 @@ export const VisualResponseCard: React.FC<VisualResponseCardProps> = ({ content,
   // 8. Vector Diagram Visual Card (Turing Machines, State Diagrams, Flowcharts)
   if (content.type === 'diagram') {
     return <DiagramArtifactCard content={content} />;
+  }
+
+  // 9. Universal Step-by-Step Algorithm & Simulation Visualizer
+  if (content.type === 'visualizer') {
+    return (
+      <UniversalVisualizerCard
+        content={content}
+        onRequestCustomSimulation={onRequestCustomSimulation}
+      />
+    );
   }
 
   return null;

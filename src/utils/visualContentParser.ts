@@ -1,5 +1,9 @@
-import type { VisualContentData, MathStep } from '../types.ts';
+import type { VisualContentData, MathStep, VisualizerSpec } from '../types.ts';
 import { verifyAnswer } from './mathVerificationEngine.ts';
+import {
+  buildDeterministicVisualizerFromPrompt,
+  normalizeVisualizerSpec,
+} from './universalVisualizerEngine.ts';
 
 /**
  * Parses step-by-step mathematical solutions and formulas from response text,
@@ -181,6 +185,30 @@ export function extractVisualContentFromText(
 } {
   if (!text) return { cleanText: text };
 
+  // 0. Prioritize Universal Step-by-Step Visualizer JSON blocks (```visualizer ... ```)
+  const visualizerBlockRegex = /```visualizer\s*\n([\s\S]*?)```/i;
+  const visualizerMatch = text.match(visualizerBlockRegex);
+  if (visualizerMatch) {
+    const rawJson = visualizerMatch[1].trim();
+    const clean = text.replace(visualizerBlockRegex, '').trim();
+    try {
+      const parsed = JSON.parse(rawJson) as VisualizerSpec;
+      if (parsed && Array.isArray(parsed.frames) && parsed.frames.length > 0) {
+        const normalized = normalizeVisualizerSpec(parsed);
+        return {
+          cleanText: clean || `Here is the step-by-step ${normalized.title}.`,
+          visualContent: {
+            type: 'visualizer',
+            title: normalized.title,
+            visualizer: normalized,
+          },
+        };
+      }
+    } catch {
+      // Ignore malformed/incomplete visualizer JSON during streaming; fallback below can recover
+    }
+  }
+
   // 1. Prioritize Mermaid diagram blocks before math parsing so LaTeX language definitions (e.g. $0^n 1^n$) don't shadow a diagram
   const mermaidBlockRegex = /```mermaid\s*\n([\s\S]*?)```/i;
   const mermaidMatch = text.match(mermaidBlockRegex);
@@ -208,6 +236,21 @@ export function extractVisualContentFromText(
         language: 'mermaid',
       },
     };
+  }
+
+  // 1b. Deterministic Universal Visualizer fallback if user explicitly asked for an algorithm/simulation visualizer
+  if (problemText) {
+    const deterministicVis = buildDeterministicVisualizerFromPrompt(problemText);
+    if (deterministicVis) {
+      return {
+        cleanText: text.replace(visualizerBlockRegex, '').trim() || `Here is the ${deterministicVis.title}.`,
+        visualContent: {
+          type: 'visualizer',
+          title: deterministicVis.title,
+          visualizer: deterministicVis,
+        },
+      };
+    }
   }
 
   // 2. Check for Mathematical Solution & Verification

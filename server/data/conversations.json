@@ -2070,5 +2070,512 @@
         }
       ]
     }
+  ],
+  "default": [
+    {
+      "id": "conv_1796371832746",
+      "title": "Generate the spider man image",
+      "updatedAt": "2026-12-04T08:29:22.612Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "शुभ दोपहर! मेरे भारतवासियों, आज मैं आपसे कुछ कहना चाहता हूँ…\n\nबताइए, आज हम किस विषय पर बात करें?",
+          "language": "hi-IN",
+          "timestamp": "2026-12-04T08:15:23.952Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372488560",
+          "role": "user",
+          "text": "Generate the spider man image",
+          "timestamp": "2026-12-04T08:21:28.560Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_img_1796372488560",
+          "role": "assistant",
+          "text": "Here is the image I created for you! How does it look?",
+          "timestamp": "2026-12-04T08:21:28.560Z",
+          "visualContent": {
+            "type": "image",
+            "title": "The spider man",
+            "prompt": "the spider man",
+            "status": "completed"
+          },
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372503237",
+          "role": "user",
+          "text": "What about Dr doom",
+          "timestamp": "2026-12-04T08:21:43.237Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372503238",
+          "role": "assistant",
+          "text": "I've got you covered! Here's a cinematic look at Doctor Doom, complete with his mask and that iconic green cloak. What do you think?",
+          "timestamp": "2026-12-04T08:21:43.237Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Doctor Doom",
+            "prompt": "Cinematic portrait of Doctor Doom, wearing his iconic metallic mask and detailed armored suit with a tattered green hooded cloak, standing on a balcony of his castle in Latveria, stormy sky with lightning in the background, dramatic lighting, highly detailed, comic book style realism.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372515983",
+          "role": "user",
+          "text": "Hulk",
+          "timestamp": "2026-12-04T08:21:55.983Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372515985",
+          "role": "assistant",
+          "text": "And here comes the Hulk! I captured him in the middle of a city, showing off that incredible power and the chaos he brings wherever he goes. How's that one?",
+          "timestamp": "2026-12-04T08:21:55.984Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "The Hulk",
+            "prompt": "Full body cinematic shot of the Hulk, showing his immense muscular physique, glowing green skin, and angry expression, amidst a chaotic urban environment with debris and dust flying around, dramatic lighting emphasizing muscle definition, hyper-realistic style.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372527490",
+          "role": "user",
+          "text": "Thor",
+          "timestamp": "2026-12-04T08:22:07.490Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372527492",
+          "role": "assistant",
+          "text": "And for the God of Thunder himself! I've put Thor right in the middle of a massive storm, hammer crackling with lightning and ready for battle. What do you think of this look?",
+          "timestamp": "2026-12-04T08:22:07.491Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Thor, God of Thunder",
+            "prompt": "A cinematic, powerful depiction of Thor, the God of Thunder, standing on a stormy alien battlefield. He is holding his glowing enchanted hammer, Mjolnir, which crackles with vibrant blue and white lightning. He wears intricate, battle-worn Asgardian armor and a flowing red cape that whips in the fierce wind. His expression is intense and determined, with a backdrop of dark, swirling storm clouds illuminated by flashes of lightning.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372540758",
+          "role": "user",
+          "text": "Dr strange",
+          "timestamp": "2026-12-04T08:22:20.758Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372540759",
+          "role": "assistant",
+          "text": "And here's the Sorcerer Supreme, Doctor Strange! I've captured him floating in his mystical library, conjuring those amazing orange energy mandalas. How do you like this one?",
+          "timestamp": "2026-12-04T08:22:20.758Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Doctor Strange, Sorcerer Supreme",
+            "prompt": "A cinematic, detailed depiction of Doctor Strange floating in a mystical, ethereal library. He wears his iconic blue tunic, the Cloak of Levitation is draped around his shoulders, and the Eye of Agamotto hangs glowing on his chest. His hands are raised in complex magical gestures, weaving intricate, glowing orange mandalas of energy around him. His face displays deep concentration and wisdom, with a backdrop of floating ancient books and swirling cosmic portals.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372555236",
+          "role": "user",
+          "text": "Modi",
+          "timestamp": "2026-12-04T08:22:35.236Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372555237",
+          "role": "assistant",
+          "text": "And here is a dignified and warm portrait of Prime Minister Narendra Modi, capturing that positive and serene energy. How does this one look to you?",
+          "timestamp": "2026-12-04T08:22:35.236Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Narendra Modi Portrait",
+            "prompt": "A dignified and realistic portrait of Narendra Modi, smiling warmly. He is wearing his signature crisp kurta paired with a colorful Nehru jacket. The setting is a serene, sunlit garden with soft, blurred greenery in the background, creating a respectful and positive atmosphere.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372574818",
+          "role": "user",
+          "text": "I need modi original img",
+          "timestamp": "2026-12-04T08:22:54.818Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372574819",
+          "role": "assistant",
+          "text": "Honestly, I can only create artistic illustrations, so I don't have access to real photographs of Prime Minister Modi. If you need authentic pictures, the best place to check would be official news websites or his official social media pages. Is there anything else I can help you illustrate?",
+          "timestamp": "2026-12-04T08:22:54.818Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372597560",
+          "role": "user",
+          "text": "Ok ram",
+          "timestamp": "2026-12-04T08:23:17.560Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372597561",
+          "role": "assistant",
+          "text": "",
+          "timestamp": "2026-12-04T08:23:17.560Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Lord Ram Illustration",
+            "prompt": "A majestic and serene artistic illustration of Lord Ram. He has a calm and divine expression, with gentle eyes. He is holding his legendary bow, the Kodanda, in one hand. He is adorned in rich, royal ancient Indian attire with intricate golden jewelry and a magnificent crown on his head. The background is a soft, ethereal golden glow with subtle hints of sacred lotus flowers and a divine aura surrounding him.",
+            "status": "generating"
+          }
+        },
+        {
+          "id": "msg_1796372736139",
+          "role": "user",
+          "text": "Make it fast",
+          "timestamp": "2026-12-04T08:25:36.139Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372736140",
+          "role": "assistant",
+          "text": "You got it! But, just to make sure I'm on the right track, what exactly are we trying to speed up here? Let me know so we can get right to it!",
+          "timestamp": "2026-12-04T08:25:36.139Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372816758",
+          "role": "user",
+          "text": "Create a visualizer for binary search",
+          "timestamp": "2026-12-04T08:26:56.758Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372816759",
+          "role": "assistant",
+          "text": "Oh, I love binary search! It's such an efficient way to find an item in a sorted list. Think of it like looking up a word in a dictionary; you open it in the middle, and depending on whether your word is before or after, you discard the half you don't need and repeat. I've set up a visualizer to show you exactly how those pointers move step-by-step.",
+          "timestamp": "2026-12-04T08:26:56.758Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "visualizer",
+            "title": "Binary Search Visualizer",
+            "visualizer": {
+              "mode": "array",
+              "title": "Binary Search Visualizer",
+              "algorithmId": "binary_search",
+              "inputLabel": "Target Value",
+              "defaultInput": "13",
+              "frames": [
+                {
+                  "step": 1,
+                  "description": "Initialize search. Low is at index 0 (1), High is at index 9 (19).",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 0,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 1,
+                  "explanation": "Step 1"
+                },
+                {
+                  "step": 2,
+                  "description": "Calculate Mid: (0 + 9) / 2 = 4. Value at Mid is 9. Since 13 > 9, search the right half.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 0,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 4,
+                      "label": "Mid"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 2,
+                  "explanation": "Step 2"
+                },
+                {
+                  "step": 3,
+                  "description": "Update Low to Mid + 1 (index 5). New range is index 5 to 9.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 3,
+                  "explanation": "Step 3"
+                },
+                {
+                  "step": 4,
+                  "description": "Calculate Mid: (5 + 9) / 2 = 7. Value at Mid is 15. Since 13 < 15, search the left half.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 7,
+                      "label": "Mid"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 4,
+                  "explanation": "Step 4"
+                },
+                {
+                  "step": 5,
+                  "description": "Update High to Mid - 1 (index 6). New range is index 5 to 6.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 6,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 5,
+                  "explanation": "Step 5"
+                },
+                {
+                  "step": 6,
+                  "description": "Calculate Mid: (5 + 6) / 2 = 5. Value at Mid is 11. Since 13 > 11, search the right half.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 5,
+                      "label": "Mid"
+                    },
+                    {
+                      "index": 6,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 6,
+                  "explanation": "Step 6"
+                },
+                {
+                  "step": 7,
+                  "description": "Update Low to Mid + 1 (index 6). New range is index 6 to 6.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 6,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 6,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 7,
+                  "explanation": "Step 7"
+                },
+                {
+                  "step": 8,
+                  "description": "Calculate Mid: (6 + 6) / 2 = 6. Value at Mid is 13. Match found!",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 6,
+                      "label": "Low/Mid/High"
+                    }
+                  ],
+                  "stepIndex": 8,
+                  "explanation": "Step 8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "msg_1796372850090",
+          "role": "user",
+          "text": "Generate an apple",
+          "timestamp": "2026-12-04T08:27:30.090Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372850091",
+          "role": "assistant",
+          "text": "I've created a beautiful, crisp red apple for you! It looks so fresh and shiny, sitting on a rustic wood surface. Isn't it wonderful how art can capture such simple details?",
+          "timestamp": "2026-12-04T08:27:30.090Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "A Crisp Red Apple",
+            "prompt": "A vibrant, crisp, red apple with a shiny skin and a green leaf attached to its brown stem, resting on a rustic wooden surface with soft, warm lighting.",
+            "imageUrl": "/api/images/hist_435b97756a14a2ff.jpg",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372869344",
+          "role": "user",
+          "text": "Generate ram image",
+          "timestamp": "2026-12-04T08:27:49.344Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_img_1796372869344",
+          "role": "assistant",
+          "text": "Here is the image I created for you! How does it look?",
+          "timestamp": "2026-12-04T08:27:49.344Z",
+          "visualContent": {
+            "type": "image",
+            "title": "Ram",
+            "prompt": "ram",
+            "imageUrl": "/api/images/hist_2f8ea4865d8dcfb8.jpg",
+            "status": "completed"
+          },
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372902729",
+          "role": "user",
+          "text": "I said shree ram",
+          "timestamp": "2026-12-04T08:28:22.729Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372902730",
+          "role": "assistant",
+          "text": "Got it, my apologies for that! Here is a serene and majestic depiction of Shree Ram as I've created for you. How does this one feel?",
+          "timestamp": "2026-12-04T08:28:22.729Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Shree Ram",
+            "prompt": "A serene and majestic depiction of Lord Shree Ram, standing with a divine aura and a gentle, compassionate smile. He is holding a golden bow in one hand and an arrow in the other. He is adorned in elegant traditional royal attire with subtle jewelry, standing against a backdrop of soft, divine light and a calm, picturesque landscape. The style is respectful, classical Indian art, with vibrant yet harmonious colors.",
+            "imageUrl": "/api/images/hist_3b595e3de1d9af97.jpg",
+            "status": "completed"
+          }
+        }
+      ]
+    }
   ]
 }

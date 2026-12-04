@@ -428,19 +428,36 @@ async function startServer() {
     return res.json({ user });
   });
 
-  // General Greeting
+  // General Greeting (Order 2: Hindi Good Morning/Time greeting first, then Hindi tagline)
   app.get("/api/greeting", (req, res) => {
     const parsedHour = parseInt(String(req.query.hour ?? ""), 10);
     const clientHour = Number.isFinite(parsedHour) ? parsedHour : new Date().getHours();
 
     let timeOfDay = "day";
-    if (clientHour >= 5 && clientHour < 12) timeOfDay = "morning";
-    else if (clientHour >= 12 && clientHour < 17) timeOfDay = "afternoon";
-    else if (clientHour >= 17 && clientHour < 21) timeOfDay = "evening";
-    else timeOfDay = "night";
+    let hindiGreeting = "नमस्कार!";
+    if (clientHour >= 5 && clientHour < 12) {
+      timeOfDay = "morning";
+      hindiGreeting = "सुप्रभात!";
+    } else if (clientHour >= 12 && clientHour < 17) {
+      timeOfDay = "afternoon";
+      hindiGreeting = "शुभ दोपहर!";
+    } else if (clientHour >= 17 && clientHour < 21) {
+      timeOfDay = "evening";
+      hindiGreeting = "शुभ संध्या!";
+    } else {
+      timeOfDay = "night";
+      hindiGreeting = "नमस्कार!";
+    }
+
+    const tagline = "मेरे भारतवासियों, आज मैं आपसे कुछ कहना चाहता हूँ…";
+    const spokenGreeting = `${hindiGreeting} ${tagline}`;
 
     res.json({
-      greeting: `Good ${timeOfDay}! Hey there, how's it going? Ask me anything you're curious about!`,
+      hindiGreeting,
+      tagline,
+      spokenGreeting,
+      greeting: `${spokenGreeting}\n\nबताइए, आज हम किस विषय पर बात करें?`,
+      language: "hi-IN",
       name: "",
       timeOfDay,
       hasPreviousContext: false,
@@ -721,6 +738,16 @@ async function startServer() {
     }
   });
 
+  // Serve persisted conversation/generated images cleanly from disk
+  app.get("/api/images/:fileName", (req, res) => {
+    const filePath = storage.getImageFilePath(req.params.fileName);
+    if (!filePath) {
+      return res.status(404).json({ error: "Image not found" });
+    }
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.sendFile(filePath);
+  });
+
   // Image Generation Endpoint (Gemini image models + optional Cloudflare Workers AI fallback)
   app.post("/api/generate-image", async (req, res) => {
     try {
@@ -744,9 +771,10 @@ async function startServer() {
 
       const result = await generateGeminiImage(cleanPrompt, { aspectRatio, imageSize });
       if (result.success && result.imageUrl) {
+        const persistedUrl = storage.saveImageDataUrl(result.imageUrl, "gen");
         return res.json({
           success: true,
-          imageUrl: result.imageUrl,
+          imageUrl: persistedUrl,
           mimeType: result.mimeType,
           prompt: cleanPrompt,
           title: resolvedTitle,
@@ -881,7 +909,14 @@ async function startServer() {
   });
 
   app.post("/api/notes", (req, res) => {
-    const { userId = "user_abhishek", title, content, tags = [] } = req.body ?? {};
+    const {
+      userId = "user_abhishek",
+      title,
+      content,
+      tags = [],
+      visualContent,
+      sourceSessionTitle,
+    } = req.body ?? {};
     if (!content) {
       return res.status(400).json({ error: "Content is required" });
     }
@@ -890,6 +925,10 @@ async function startServer() {
       title: typeof title === "string" && title.trim() ? title.trim() : "Voice Note",
       content: String(content),
       tags: Array.isArray(tags) ? tags.map(String) : [],
+      ...(visualContent && typeof visualContent === "object" ? { visualContent } : {}),
+      ...(typeof sourceSessionTitle === "string" && sourceSessionTitle.trim()
+        ? { sourceSessionTitle: sourceSessionTitle.trim() }
+        : {}),
     });
     return res.json({ note });
   });
@@ -909,14 +948,27 @@ async function startServer() {
   });
 
   app.post("/api/history/save", (req, res) => {
-    const { userId = "user_abhishek", convId, title, messages } = req.body ?? {};
-    storage.saveConversation(
+    const { userId = "user_abhishek", id, convId, title, messages } = req.body ?? {};
+    const resolvedConvId =
+      typeof convId === "string" && convId.trim()
+        ? convId.trim()
+        : typeof id === "string" && id.trim()
+          ? id.trim()
+          : "conv_" + Date.now();
+    const savedMessages = storage.saveConversation(
       String(userId),
-      typeof convId === "string" && convId ? convId : "conv_" + Date.now(),
+      resolvedConvId,
       typeof title === "string" ? title : "Conversation",
       Array.isArray(messages) ? messages : []
     );
-    res.json({ success: true });
+    res.json({ success: true, id: resolvedConvId, messages: savedMessages });
+  });
+
+  app.delete("/api/history/:id", (req, res) => {
+    const { id } = req.params;
+    const userId = (typeof req.query.userId === "string" && req.query.userId) || "user_abhishek";
+    const success = storage.deleteConversation(userId, id);
+    res.json({ success });
   });
 
   // Daily Briefing

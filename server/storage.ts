@@ -1,12 +1,17 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { User, MemoryItem, TopicProgress, MistakeRecord, ChatMessage, VoiceNote, StudyPlan } from '../src/types.ts';
 
 const DATA_DIR = path.join(process.cwd(), 'server', 'data');
+const IMAGES_DIR = path.join(DATA_DIR, 'images');
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(IMAGES_DIR)) {
+    fs.mkdirSync(IMAGES_DIR, { recursive: true });
   }
 }
 
@@ -259,6 +264,112 @@ export class StorageEngine {
     this.mistakes = readJsonFile<MistakeRecord[]>('mistakes.json', defaultMistakes);
     this.notes = readJsonFile<VoiceNote[]>('notes.json', defaultNotes);
     this.conversations = readJsonFile<Record<string, { id: string; title: string; updatedAt: string; messages: ChatMessage[] }[]>>('conversations.json', defaultConversations);
+    this.migrateInlineImagesToFiles();
+  }
+
+  private migrateInlineImagesToFiles() {
+    let notesChanged = false;
+    this.notes = this.notes.map((n) => {
+      if (n.visualContent?.type === 'image' && n.visualContent.imageUrl?.startsWith('data:image/')) {
+        const fileUrl = this.saveImageDataUrl(n.visualContent.imageUrl, 'note');
+        if (fileUrl !== n.visualContent.imageUrl) {
+          notesChanged = true;
+          return {
+            ...n,
+            visualContent: { ...n.visualContent, imageUrl: fileUrl },
+          };
+        }
+      }
+      return n;
+    });
+    if (notesChanged) {
+      writeJsonFile('notes.json', this.notes);
+    }
+
+    let convsChanged = false;
+    for (const userId of Object.keys(this.conversations)) {
+      this.conversations[userId] = (this.conversations[userId] || []).map((c) => {
+        const nextMsgs = this.offloadMessageImages(c.messages || []);
+        const changed = nextMsgs.some((m, i) => m !== c.messages[i]);
+        if (changed) {
+          convsChanged = true;
+          return { ...c, messages: nextMsgs };
+        }
+        return c;
+      });
+    }
+    if (convsChanged) {
+      writeJsonFile('conversations.json', this.conversations);
+    }
+  }
+
+  saveImageDataUrl(imageUrl: string, prefix = 'img'): string {
+    if (typeof imageUrl !== 'string' || !imageUrl.startsWith('data:image/')) {
+      return imageUrl;
+    }
+    const match = imageUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,([\s\S]+)$/);
+    if (!match) return imageUrl;
+
+    const mime = match[1].toLowerCase();
+    const base64Body = match[2].replace(/\s+/g, '');
+    if (base64Body.length < 32) return imageUrl;
+
+    let ext = 'png';
+    if (mime.includes('jpeg') || mime.includes('jpg')) ext = 'jpg';
+    else if (mime.includes('webp')) ext = 'webp';
+    else if (mime.includes('gif')) ext = 'gif';
+
+    try {
+      ensureDataDir();
+      const buffer = Buffer.from(base64Body, 'base64');
+      if (buffer.length < 32) return imageUrl;
+      const hash = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 16);
+      const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, '') || 'img';
+      const fileName = `${safePrefix}_${hash}.${ext}`;
+      const filePath = path.join(IMAGES_DIR, fileName);
+      if (!fs.existsSync(filePath)) {
+        fs.writeFileSync(filePath, buffer);
+      }
+      return `/api/images/${fileName}`;
+    } catch (err) {
+      console.warn('[Storage] Failed to write image file:', err);
+      return imageUrl;
+    }
+  }
+
+  getImageFilePath(fileName: string): string | null {
+    if (!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif)$/i.test(fileName)) {
+      return null;
+    }
+    ensureDataDir();
+    const resolved = path.join(IMAGES_DIR, fileName);
+    if (!resolved.startsWith(IMAGES_DIR) || !fs.existsSync(resolved)) {
+      return null;
+    }
+    return resolved;
+  }
+
+  offloadMessageImages(messages: ChatMessage[]): ChatMessage[] {
+    if (!Array.isArray(messages)) return [];
+    return messages.map((m) => {
+      if (
+        m?.visualContent?.type === 'image' &&
+        typeof m.visualContent.imageUrl === 'string' &&
+        m.visualContent.imageUrl.startsWith('data:image/')
+      ) {
+        const persistedUrl = this.saveImageDataUrl(m.visualContent.imageUrl, 'hist');
+        if (persistedUrl !== m.visualContent.imageUrl) {
+          return {
+            ...m,
+            visualContent: {
+              ...m.visualContent,
+              imageUrl: persistedUrl,
+            },
+          };
+        }
+      }
+      return m;
+    });
   }
 
   // Users
@@ -391,8 +502,20 @@ export class StorageEngine {
   }
 
   addNote(note: Omit<VoiceNote, 'id' | 'createdAt'>): VoiceNote {
+    let visualContent = note.visualContent;
+    if (
+      visualContent?.type === 'image' &&
+      typeof visualContent.imageUrl === 'string' &&
+      visualContent.imageUrl.startsWith('data:image/')
+    ) {
+      visualContent = {
+        ...visualContent,
+        imageUrl: this.saveImageDataUrl(visualContent.imageUrl, 'note'),
+      };
+    }
     const newNote: VoiceNote = {
       ...note,
+      visualContent,
       id: 'note_' + Date.now(),
       createdAt: new Date().toISOString(),
     };
@@ -416,24 +539,77 @@ export class StorageEngine {
     return this.conversations[userId] || [];
   }
 
-  saveConversation(userId: string, convId: string, title: string, messages: ChatMessage[]) {
+  saveConversation(userId: string, convId: string, title: string, messages: ChatMessage[]): ChatMessage[] {
     if (!this.conversations[userId]) {
       this.conversations[userId] = [];
     }
-    const existing = this.conversations[userId].find(c => c.id === convId);
-    if (existing) {
+    const existingIdx = this.conversations[userId].findIndex(c => c.id === convId);
+    const updatedAt = new Date().toISOString();
+    let processedMessages = this.offloadMessageImages(messages);
+
+    if (existingIdx !== -1) {
+      const existing = this.conversations[userId][existingIdx];
+      // Preserve previously saved imageUrl if a client cache stripped base64 data: URLs
+      const existingImgById = new Map<string, string>();
+      for (const em of existing.messages || []) {
+        if (em?.id && em.visualContent?.type === 'image' && em.visualContent.imageUrl) {
+          existingImgById.set(em.id, em.visualContent.imageUrl);
+        }
+      }
+      if (existingImgById.size > 0) {
+        processedMessages = processedMessages.map((pm) => {
+          if (
+            pm?.id &&
+            pm.visualContent?.type === 'image' &&
+            !pm.visualContent.imageUrl &&
+            pm.visualContent.status !== 'failed' &&
+            existingImgById.has(pm.id)
+          ) {
+            return {
+              ...pm,
+              visualContent: {
+                ...pm.visualContent,
+                imageUrl: existingImgById.get(pm.id),
+                status: 'completed',
+              },
+            };
+          }
+          return pm;
+        });
+      }
+
       existing.title = title || existing.title;
-      existing.messages = messages;
-      existing.updatedAt = new Date().toISOString();
+      existing.messages = processedMessages;
+      existing.updatedAt = updatedAt;
+      // Move most recently updated conversation to top
+      if (existingIdx > 0) {
+        this.conversations[userId].splice(existingIdx, 1);
+        this.conversations[userId].unshift(existing);
+      }
     } else {
       this.conversations[userId].unshift({
         id: convId,
         title: title || 'Conversation',
-        updatedAt: new Date().toISOString(),
-        messages,
+        updatedAt,
+        messages: processedMessages,
       });
     }
+    if (this.conversations[userId].length > 50) {
+      this.conversations[userId] = this.conversations[userId].slice(0, 50);
+    }
     writeJsonFile('conversations.json', this.conversations);
+    return processedMessages;
+  }
+
+  deleteConversation(userId: string, convId: string): boolean {
+    if (!this.conversations[userId]) return false;
+    const before = this.conversations[userId].length;
+    this.conversations[userId] = this.conversations[userId].filter(c => c.id !== convId);
+    if (this.conversations[userId].length !== before) {
+      writeJsonFile('conversations.json', this.conversations);
+      return true;
+    }
+    return false;
   }
 }
 

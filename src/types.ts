@@ -88,11 +88,116 @@ export interface MathVerificationData {
   auditLogs?: string[];
 }
 
+export type VisualizerMode =
+  | 'array'
+  | 'graph'
+  | 'stack_queue'
+  | 'matrix'
+  | 'timeline'
+  | 'canvas';
+
+export interface VisualizerArrayPointer {
+  index: number;
+  label: string;
+}
+
+export interface VisualizerGraphNode {
+  id: string;
+  label: string;
+  x?: number;
+  y?: number;
+  state?: 'default' | 'active' | 'visited' | 'frontier' | 'found' | 'path';
+  badge?: string;
+}
+
+export interface VisualizerGraphEdge {
+  from: string;
+  to: string;
+  weight?: string | number;
+  directed?: boolean;
+  state?: 'default' | 'active' | 'visited' | 'path';
+}
+
+export interface VisualizerContainer {
+  name: string;
+  kind: 'stack' | 'queue' | 'list';
+  items: Array<{
+    value: string | number;
+    highlight?: 'active' | 'pushed' | 'popped' | 'sorted';
+  }>;
+}
+
+export interface VisualizerTimelineLane {
+  name: string;
+  segments: Array<{
+    label: string;
+    start: number;
+    end: number;
+    state?: 'running' | 'waiting' | 'done';
+  }>;
+}
+
+export interface VisualizerPlotData {
+  xRange?: [number, number];
+  yRange?: [number, number];
+  xLabel?: string;
+  yLabel?: string;
+  curvePoints?: Array<{ x: number; y: number }>;
+  markers?: Array<{ x: number; y: number; label?: string; color?: string }>;
+  vectors?: Array<{ x1: number; y1: number; x2: number; y2: number; label?: string; color?: string }>;
+  bodies?: Array<{ x: number; y: number; r?: number; label?: string; color?: string }>;
+}
+
+export interface VisualizerFrame {
+  stepIndex?: number;
+  title?: string;
+  explanation: string;
+  codeLine?: number;
+  variables?: Record<string, string | number | boolean>;
+  // Array / Sorting / Searching
+  array?: Array<number | string>;
+  activeIndices?: number[];
+  swapIndices?: number[];
+  sortedIndices?: number[];
+  pointers?: VisualizerArrayPointer[];
+  // Graph / Tree / Recursion
+  nodes?: VisualizerGraphNode[];
+  edges?: VisualizerGraphEdge[];
+  frontierLabel?: string;
+  frontier?: string[];
+  // Stack / Queue / Linked List
+  containers?: VisualizerContainer[];
+  // Matrix / DP Table / Grid
+  headers?: string[];
+  rowLabels?: string[];
+  grid?: Array<Array<string | number>>;
+  activeCell?: [number, number];
+  dependencyCells?: Array<[number, number]>;
+  completedCells?: Array<[number, number]>;
+  // Timeline / Gantt / OS Scheduling
+  lanes?: VisualizerTimelineLane[];
+  currentTime?: number;
+  // Physics / Math 2D Plot
+  plot?: VisualizerPlotData;
+}
+
+export interface VisualizerSpec {
+  mode: VisualizerMode;
+  algorithmId?: string;
+  title: string;
+  subtitle?: string;
+  inputLabel?: string;
+  defaultInput?: string;
+  pseudocode?: string[];
+  frames: VisualizerFrame[];
+}
+
 export interface VisualContentData {
-  type: 'code' | 'link' | 'command' | 'table' | 'steps' | 'list' | 'image' | 'preview' | 'math' | 'diagram';
+  type: 'code' | 'link' | 'command' | 'table' | 'steps' | 'list' | 'image' | 'preview' | 'math' | 'diagram' | 'visualizer';
   title?: string;
   code?: string;
   diagramCode?: string;
+  visualizer?: VisualizerSpec;
   language?: string;
   url?: string;
   urlLabel?: string;
@@ -154,6 +259,8 @@ export interface VoiceNote {
   content: string;
   tags: string[];
   createdAt: string;
+  visualContent?: VisualContentData;
+  sourceSessionTitle?: string;
 }
 
 export interface StudyPlanItem {
@@ -177,7 +284,7 @@ export interface ConversationSession {
   userId: string;
   title: string;
   messages: ChatMessage[];
-  createdAt: string;
+  createdAt?: string;
   updatedAt: string;
 }
 

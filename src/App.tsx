@@ -10,12 +10,21 @@ import {
 import { Header } from './components/common/Header';
 import { TalkingAvatar } from './components/TalkingAvatar';
 import { ConversationHUD } from './components/assistant/ConversationHUD';
+import { PrintStudyNotesView, type PrintExportPayload } from './components/assistant/PrintStudyNotesView';
+import { SessionHistorySidebar } from './components/history/SessionHistorySidebar';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { DocumentVisionModal } from './components/assistant/DocumentVisionModal';
 import { useVoiceEngine, type SpeechInterruptedInfo } from './hooks/useVoiceEngine';
 import { getSpokenVoiceOverview } from './utils/speechSanitizer';
 import { extractVisualContentFromText } from './utils/visualContentParser';
+import { normalizeVisualizerSpec } from './utils/universalVisualizerEngine';
 import { detectImageGenerationIntent } from './utils/imageIntent';
+import {
+  deriveSessionTitle,
+  downloadMarkdownFile,
+  notesToMarkdown,
+  sessionToMarkdown,
+} from './utils/studyNotesExport';
 import { AVATAR_PRESETS, DELIVERY_STYLES } from './data/avatarPresets';
 import type {
   AssistantState as AvatarStageState,
@@ -25,12 +34,205 @@ import type {
 } from './types/avatar';
 import {
   ChatMessage,
+  ConversationSession,
   UserSettings,
   DEFAULT_USER_SETTINGS,
   AssistantState,
   VisualContentData,
   InterruptedSpeechContext,
+  VoiceNote,
 } from './types';
+
+const STORAGE_KEYS = {
+  SESSIONS: 'aura_sessions_v1',
+  ACTIVE_SESSION_ID: 'aura_active_session_id_v1',
+  NOTES: 'aura_notes_v1',
+  SETTINGS: 'aura_user_settings_v1',
+} as const;
+
+const OPENING_HINDI_TAGLINE = 'मेरे भारतवासियों, आज मैं आपसे कुछ कहना चाहता हूँ…';
+
+function getHindiTimeGreeting(hour = new Date().getHours()): string {
+  if (hour >= 5 && hour < 12) return 'सुप्रभात!';
+  if (hour >= 12 && hour < 17) return 'शुभ दोपहर!';
+  if (hour >= 17 && hour < 21) return 'शुभ संध्या!';
+  return 'नमस्कार!';
+}
+
+function getFullOpeningHindiGreeting(hour = new Date().getHours()): string {
+  return `${getHindiTimeGreeting(hour)} ${OPENING_HINDI_TAGLINE}`;
+}
+
+function sanitizeMessagesForPersistence(
+  msgs: ChatMessage[],
+  stripDataImages = false
+): ChatMessage[] {
+  return msgs.map((m) => {
+    const cleanMsg: ChatMessage = {
+      ...m,
+      isStreaming: false,
+    };
+    if (
+      stripDataImages &&
+      cleanMsg.visualContent?.type === 'image' &&
+      cleanMsg.visualContent.imageUrl?.startsWith('data:')
+    ) {
+      cleanMsg.visualContent = {
+        ...cleanMsg.visualContent,
+        imageUrl: undefined,
+      };
+    }
+    return cleanMsg;
+  });
+}
+
+function safeReadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function safePersistSessions(sessions: ConversationSession[], activeSessionId: string): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, activeSessionId);
+  } catch {
+    // Ignore storage quota errors on small id key
+  }
+  const cleanSessions = sessions.slice(0, 50).map((s) => ({
+    ...s,
+    messages: sanitizeMessagesForPersistence(s.messages || [], false),
+  }));
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(cleanSessions));
+  } catch {
+    // Fallback: strip base64 data:image URLs if localStorage quota (~5MB) is exceeded
+    try {
+      const compactSessions = cleanSessions.slice(0, 25).map((s) => ({
+        ...s,
+        messages: sanitizeMessagesForPersistence(s.messages || [], true),
+      }));
+      window.localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(compactSessions));
+    } catch {
+      // Ignore unrecoverable storage quota errors; backend /api/history still persists full data
+    }
+  }
+}
+
+function safePersistNotes(notes: VoiceNote[]): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes.slice(0, 100)));
+  } catch {
+    try {
+      const compact = notes.slice(0, 50).map((n) => ({
+        ...n,
+        visualContent:
+          n.visualContent?.type === 'image' && n.visualContent.imageUrl?.startsWith('data:')
+            ? { ...n.visualContent, imageUrl: undefined }
+            : n.visualContent,
+      }));
+      window.localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(compact));
+    } catch {
+      // Ignore quota fallback error
+    }
+  }
+}
+
+function normalizeRestoredMessages(msgs: ChatMessage[]): ChatMessage[] {
+  return sanitizeMessagesForPersistence(msgs).map((m) => {
+    if (
+      m.visualContent?.type === 'image' &&
+      m.visualContent.status === 'generating' &&
+      !m.visualContent.imageUrl
+    ) {
+      return {
+        ...m,
+        visualContent: {
+          ...m.visualContent,
+          status: 'failed',
+          error: 'Image generation was interrupted before completing.',
+        },
+      };
+    }
+    return m;
+  });
+}
+
+function mergeMessageLists(a: ChatMessage[], b: ChatMessage[]): ChatMessage[] {
+  const countImages = (list: ChatMessage[]) =>
+    list.filter((m) => m.visualContent?.type === 'image' && Boolean(m.visualContent.imageUrl)).length;
+
+  const primary =
+    a.length > b.length
+      ? a
+      : b.length > a.length
+        ? b
+        : countImages(a) >= countImages(b)
+          ? a
+          : b;
+  const secondary = primary === a ? b : a;
+
+  const secondaryById = new Map<string, ChatMessage>();
+  for (const m of secondary) {
+    if (m?.id) secondaryById.set(m.id, m);
+  }
+
+  return primary.map((m) => {
+    if (
+      m?.id &&
+      m.visualContent?.type === 'image' &&
+      !m.visualContent.imageUrl &&
+      m.visualContent.status !== 'failed'
+    ) {
+      const other = secondaryById.get(m.id);
+      if (other?.visualContent?.type === 'image' && other.visualContent.imageUrl) {
+        return {
+          ...m,
+          visualContent: {
+            ...m.visualContent,
+            imageUrl: other.visualContent.imageUrl,
+            status: 'completed',
+          },
+        };
+      }
+    }
+    return m;
+  });
+}
+
+function mergeSessionsById(
+  localSessions: ConversationSession[],
+  remoteSessions: ConversationSession[]
+): ConversationSession[] {
+  const byId = new Map<string, ConversationSession>();
+  for (const s of [...remoteSessions, ...localSessions]) {
+    if (!s || !s.id) continue;
+    const sanitized: ConversationSession = {
+      ...s,
+      userId: s.userId || 'default',
+      messages: sanitizeMessagesForPersistence(Array.isArray(s.messages) ? s.messages : []),
+      updatedAt: s.updatedAt || s.createdAt || new Date().toISOString(),
+    };
+    const existing = byId.get(s.id);
+    if (!existing) {
+      byId.set(s.id, sanitized);
+    } else {
+      const existingTs = new Date(existing.updatedAt).getTime() || 0;
+      const candidateTs = new Date(sanitized.updatedAt).getTime() || 0;
+      const newer = candidateTs >= existingTs ? sanitized : existing;
+      byId.set(s.id, {
+        ...newer,
+        messages: mergeMessageLists(existing.messages, sanitized.messages),
+      });
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .slice(0, 50);
+}
 
 function mapToAvatarStageState(state: AssistantState): AvatarStageState {
   switch (state) {
@@ -51,28 +253,97 @@ function mapToAvatarStageState(state: AssistantState): AvatarStageState {
 
 export default function App() {
   // Always display ONLY Modi on the frontend
-  const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(AVATAR_PRESETS[0]);
-  const [settings, setSettings] = useState<UserSettings>({
-    ...DEFAULT_USER_SETTINGS,
-    voiceName: AVATAR_PRESETS[0].voiceName,
+  const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(() => {
+    const saved = safeReadJson<Partial<UserSettings> | null>(STORAGE_KEYS.SETTINGS, null);
+    const base = AVATAR_PRESETS[0];
+    return saved?.voiceName ? { ...base, voiceName: saved.voiceName as VoiceName } : base;
+  });
+  const [settings, setSettings] = useState<UserSettings>(() => {
+    const saved = safeReadJson<Partial<UserSettings> | null>(STORAGE_KEYS.SETTINGS, null);
+    return {
+      ...DEFAULT_USER_SETTINGS,
+      ...(saved || {}),
+      voiceName: saved?.voiceName || AVATAR_PRESETS[0].voiceName,
+    };
   });
   const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [visionModalOpen, setVisionModalOpen] = useState(false);
+  const [historySidebarOpen, setHistorySidebarOpen] = useState(false);
+  const [historySidebarTab, setHistorySidebarTab] = useState<'sessions' | 'notes'>('sessions');
+  const [printPayload, setPrintPayload] = useState<PrintExportPayload | null>(null);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Hydrate persistent sessions and active session messages immediately on reload
+  const initialHydrationRef = useRef<{
+    sessions: ConversationSession[];
+    activeSessionId: string;
+    initialMessages: ChatMessage[];
+  } | null>(null);
+  if (!initialHydrationRef.current) {
+    const storedSessions = safeReadJson<ConversationSession[]>(STORAGE_KEYS.SESSIONS, [])
+      .filter((s) => s && s.id && Array.isArray(s.messages))
+      .map((s) => ({
+        ...s,
+        messages: normalizeRestoredMessages(s.messages),
+      }));
+    let storedActiveId = '';
+    try {
+      storedActiveId = window.localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION_ID) || '';
+    } catch {
+      storedActiveId = '';
+    }
+    const matched = storedActiveId
+      ? storedSessions.find((s) => s.id === storedActiveId)
+      : storedSessions[0];
+    const resolvedActiveId = matched ? matched.id : storedActiveId || `conv_${Date.now()}`;
+    initialHydrationRef.current = {
+      sessions: storedSessions,
+      activeSessionId: resolvedActiveId,
+      initialMessages: matched ? matched.messages : [],
+    };
+  }
+
+  const [sessions, setSessions] = useState<ConversationSession[]>(
+    initialHydrationRef.current.sessions
+  );
+  const [activeSessionId, setActiveSessionId] = useState<string>(
+    initialHydrationRef.current.activeSessionId
+  );
+  const [notes, setNotes] = useState<VoiceNote[]>(() =>
+    safeReadJson<VoiceNote[]>(STORAGE_KEYS.NOTES, [])
+  );
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    initialHydrationRef.current.initialMessages
+  );
   const [pausedTopic, setPausedTopic] = useState<InterruptedSpeechContext | null>(null);
   const pausedTopicRef = useRef<InterruptedSpeechContext | null>(null);
   const lastUserQuestionRef = useRef<string>('');
   const hasGreetedRef = useRef(false);
   const hasUserActedRef = useRef(false);
+  const openingTaglineSpokenRef = useRef(false);
+  const openingSpeechRef = useRef<string>(getFullOpeningHindiGreeting());
+  const gestureListenerCleanupRef = useRef<(() => void) | null>(null);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFirstPersistEffectRef = useRef(true);
+  const latestActiveSessionRef = useRef<ConversationSession | null>(null);
+  const activeSessionIdRef = useRef<string>(initialHydrationRef.current.activeSessionId);
+  activeSessionIdRef.current = activeSessionId;
+
   const inFlightAbortRef = useRef<AbortController | null>(null);
   const handleProcessUserMessageRef = useRef<
     (text: string, attachment?: { name: string; mimeType: string; data: string }) => Promise<void>
   >(async () => {});
   const liveAssistantMsgIdRef = useRef<string | null>(null);
   const liveTurnAccumulatedTextRef = useRef<string>('');
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    } catch {
+      // Ignore settings persistence failure
+    }
+  }, [settings]);
 
   useEffect(() => {
     fetch('/api/health')
@@ -130,11 +401,24 @@ export default function App() {
 
   const handleToolCall = useCallback((name: string, args: any) => {
     if (name === 'displayVisualContent' && args) {
+      let parsedVisualizer = args.visualizer;
+      if (!parsedVisualizer && typeof args.visualizerJson === 'string' && args.visualizerJson.trim()) {
+        try {
+          parsedVisualizer = JSON.parse(args.visualizerJson);
+        } catch {
+          parsedVisualizer = undefined;
+        }
+      }
+      if (parsedVisualizer && typeof parsedVisualizer === 'object') {
+        parsedVisualizer = normalizeVisualizerSpec(parsedVisualizer);
+      }
+
       const visualData: VisualContentData = {
         type: args.type || 'code',
-        title: args.title,
+        title: parsedVisualizer?.title || args.title,
         code: args.code,
         diagramCode: args.diagramCode,
+        visualizer: parsedVisualizer,
         language: args.language,
         url: args.url,
         urlLabel: args.urlLabel,
@@ -241,7 +525,14 @@ export default function App() {
       lastUserQuestionRef.current = '';
       liveTurnAccumulatedTextRef.current = '';
       liveAssistantMsgIdRef.current = null;
+      const freshId = `conv_${Date.now()}`;
+      setActiveSessionId(freshId);
       setMessages([]);
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, freshId);
+      } catch {
+        // Ignore storage error
+      }
     }
   }, []);
 
@@ -289,7 +580,7 @@ export default function App() {
           baseText.length > 0 && !/\s$/.test(baseText) && !/^[\s.,!?;:'")\]}]/.test(text);
         const fullText = baseText ? `${baseText}${needsSpace ? ' ' : ''}${text}` : text.trimStart();
         const extracted = !existing.visualContent
-          ? extractVisualContentFromText(fullText).visualContent
+          ? extractVisualContentFromText(fullText, lastUserQuestionRef.current).visualContent
           : existing.visualContent;
         const updated = [...prev];
         updated[idx] = {
@@ -302,7 +593,7 @@ export default function App() {
       }
       const newId = 'msg_live_' + Date.now();
       liveAssistantMsgIdRef.current = newId;
-      const extracted = extractVisualContentFromText(text).visualContent;
+      const extracted = extractVisualContentFromText(text, lastUserQuestionRef.current).visualContent;
       return [
         ...prev,
         {
@@ -324,7 +615,18 @@ export default function App() {
     }
     if (targetId) {
       setMessages((prev) =>
-        prev.map((m) => (m.id === targetId ? { ...m, isStreaming: false } : m))
+        prev.map((m) => {
+          if (m.id !== targetId) return m;
+          const parsed = m.text
+            ? extractVisualContentFromText(m.text, lastUserQuestionRef.current)
+            : { cleanText: m.text, visualContent: undefined };
+          return {
+            ...m,
+            text: parsed.cleanText || m.text,
+            visualContent: m.visualContent || parsed.visualContent,
+            isStreaming: false,
+          };
+        })
       );
     }
     liveTurnAccumulatedTextRef.current = '';
@@ -514,6 +816,17 @@ export default function App() {
       role: 'user',
       text: text.trim() || (attachment ? `Uploaded ${attachment.name}` : ''),
       timestamp: new Date().toISOString(),
+      ...(attachment && attachment.mimeType.startsWith('image/')
+        ? {
+            visualContent: {
+              type: 'image',
+              title: attachment.name || 'Uploaded Image',
+              prompt: text.trim() || attachment.name || 'Uploaded Image',
+              imageUrl: `data:${attachment.mimeType};base64,${attachment.data}`,
+              status: 'completed',
+            },
+          }
+        : {}),
     };
     const streamMsgId = 'msg_res_' + (Date.now() + 1);
     const streamingAssistantMsg: ChatMessage = {
@@ -690,16 +1003,260 @@ export default function App() {
     handleProcessUserMessageRef.current = handleProcessUserMessage;
   });
 
-  // Clean general greeting on first load
+  // Sync saved sessions and notes from backend store on mount (merging safely with localStorage)
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/history?userId=default')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.conversations) return;
+        const remoteList = Array.isArray(data.conversations)
+          ? (data.conversations as ConversationSession[]).map((s) => ({
+              ...s,
+              messages: normalizeRestoredMessages(Array.isArray(s.messages) ? s.messages : []),
+            }))
+          : [];
+        setSessions((prevLocal) => {
+          const merged = mergeSessionsById(prevLocal, remoteList);
+          safePersistSessions(merged, activeSessionIdRef.current);
+          const restoredActive = merged.find((s) => s.id === activeSessionIdRef.current) || merged[0];
+          if (restoredActive) {
+            setMessages((prevMsgs) => {
+              const hasNonGreeting = prevMsgs.some(
+                (m) => m.role === 'user' || (m.id && !m.id.startsWith('greeting_msg'))
+              );
+              if (!hasNonGreeting && restoredActive.messages.length > 0 && !hasUserActedRef.current) {
+                setActiveSessionId(restoredActive.id);
+                return restoredActive.messages;
+              }
+              if (restoredActive.id === activeSessionIdRef.current) {
+                const reconciled = mergeMessageLists(prevMsgs, restoredActive.messages);
+                const restoredAnyImage = reconciled.some(
+                  (m, idx) => m.visualContent?.imageUrl !== prevMsgs[idx]?.visualContent?.imageUrl
+                );
+                if (restoredAnyImage || reconciled.length > prevMsgs.length) {
+                  return reconciled;
+                }
+              }
+              return prevMsgs;
+            });
+          }
+          return merged;
+        });
+      })
+      .catch(() => {});
+
+    fetch('/api/notes?userId=default')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.notes) return;
+        const remoteNotes = Array.isArray(data.notes) ? (data.notes as VoiceNote[]) : [];
+        setNotes((prevLocal) => {
+          const byId = new Map<string, VoiceNote>();
+          for (const n of [...remoteNotes, ...prevLocal]) {
+            if (!n || !n.id) continue;
+            const existing = byId.get(n.id);
+            if (!existing) {
+              byId.set(n.id, n);
+            } else {
+              const mergedImg = n.visualContent?.imageUrl || existing.visualContent?.imageUrl;
+              byId.set(n.id, {
+                ...n,
+                visualContent: n.visualContent
+                  ? { ...n.visualContent, ...(mergedImg ? { imageUrl: mergedImg } : {}) }
+                  : existing.visualContent,
+              });
+            }
+          }
+          const merged = Array.from(byId.values()).sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+          safePersistNotes(merged);
+          return merged;
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Automatically persist active session (conversations, diagrams, code, math solutions, images) to localStorage + backend
+  useEffect(() => {
+    if (isFirstPersistEffectRef.current) {
+      isFirstPersistEffectRef.current = false;
+      return;
+    }
+
+    const hasMeaningfulContent = messages.some(
+      (m) =>
+        m.role === 'user' ||
+        Boolean(m.visualContent) ||
+        (m.id && !m.id.startsWith('greeting_msg') && m.text.trim().length > 0)
+    );
+    if (!hasMeaningfulContent) return;
+    if (messages.some((m) => m.isStreaming)) return;
+
+    const cleanMessages = sanitizeMessagesForPersistence(messages);
+    const nowIso = new Date().toISOString();
+    const existingSession = sessions.find((s) => s.id === activeSessionId);
+    const sessionRecord: ConversationSession = {
+      id: activeSessionId,
+      userId: 'default',
+      title: deriveSessionTitle(cleanMessages, existingSession?.title || 'Study Session'),
+      messages: cleanMessages,
+      createdAt: existingSession?.createdAt || nowIso,
+      updatedAt: nowIso,
+    };
+    latestActiveSessionRef.current = sessionRecord;
+
+    setSessions((prev) => {
+      const next = [sessionRecord, ...prev.filter((s) => s.id !== activeSessionId)].slice(0, 50);
+      safePersistSessions(next, activeSessionId);
+      return next;
+    });
+
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      void fetch('/api/history/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sessionRecord),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data?.messages || !Array.isArray(data.messages)) return;
+          const offloadedById = new Map<string, string>();
+          for (const sm of data.messages as ChatMessage[]) {
+            if (sm?.id && sm.visualContent?.type === 'image' && sm.visualContent.imageUrl) {
+              offloadedById.set(sm.id, sm.visualContent.imageUrl);
+            }
+          }
+          if (offloadedById.size === 0) return;
+
+          // Replace any heavy data:image/ URLs in client state with compact /api/images/ URLs
+          setMessages((prev) => {
+            let changed = false;
+            const next = prev.map((m) => {
+              const serverUrl = offloadedById.get(m.id);
+              if (
+                serverUrl &&
+                m.visualContent?.type === 'image' &&
+                m.visualContent.imageUrl?.startsWith('data:image/') &&
+                serverUrl !== m.visualContent.imageUrl
+              ) {
+                changed = true;
+                return {
+                  ...m,
+                  visualContent: { ...m.visualContent, imageUrl: serverUrl },
+                };
+              }
+              return m;
+            });
+            return changed ? next : prev;
+          });
+        })
+        .catch(() => {});
+    }, 450);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, activeSessionId]);
+
+  // Flush any pending save right before page refresh/unload
+  useEffect(() => {
+    const flushSave = () => {
+      const pending = latestActiveSessionRef.current;
+      if (!pending) return;
+      try {
+        void fetch('/api/history/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pending),
+          keepalive: true,
+        });
+      } catch {
+        // Ignore unload flush failure
+      }
+    };
+    window.addEventListener('beforeunload', flushSave);
+    return () => {
+      window.removeEventListener('beforeunload', flushSave);
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    };
+  }, []);
+
+  // Safe Hindi opening tagline on entry (mirrors good morning greeting + safe post-gesture fallback if autoplay is blocked)
   useEffect(() => {
     if (hasGreetedRef.current) return;
     hasGreetedRef.current = true;
+
+    const cleanupGestureListener = () => {
+      if (gestureListenerCleanupRef.current) {
+        gestureListenerCleanupRef.current();
+        gestureListenerCleanupRef.current = null;
+      }
+    };
+
+    const scheduleFirstGestureFallback = (taglineText: string, lang: string) => {
+      cleanupGestureListener();
+      const onFirstGesture = (ev: Event) => {
+        if (hasUserActedRef.current || openingTaglineSpokenRef.current) {
+          cleanupGestureListener();
+          return;
+        }
+        const target = ev.target as HTMLElement | null;
+        if (
+          target &&
+          target.closest('button, input, textarea, select, a, [role="button"]')
+        ) {
+          // Do not collide with explicit user controls (Mic, Send, Voice toggle, Avatar button)
+          return;
+        }
+        openingTaglineSpokenRef.current = true;
+        cleanupGestureListener();
+        setAssistantState('GREETING');
+        void speak(taglineText, lang, () => setAssistantState('IDLE'));
+      };
+      window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+      window.addEventListener('keydown', onFirstGesture, { passive: true });
+      gestureListenerCleanupRef.current = () => {
+        window.removeEventListener('pointerdown', onFirstGesture);
+        window.removeEventListener('keydown', onFirstGesture);
+      };
+    };
+
+    const attemptEntranceSpeech = (spokenGreetingText: string, lang: string) => {
+      const startMs = Date.now();
+      setAssistantState('GREETING');
+      void speak(spokenGreetingText, lang, () => {
+        setAssistantState('IDLE');
+        const elapsed = Date.now() - startMs;
+        if (elapsed >= 450) {
+          openingTaglineSpokenRef.current = true;
+          cleanupGestureListener();
+        } else if (!hasUserActedRef.current && !openingTaglineSpokenRef.current) {
+          scheduleFirstGestureFallback(spokenGreetingText, lang);
+        }
+      });
+      setTimeout(() => {
+        setAssistantState((s) => (s === 'GREETING' ? 'IDLE' : s));
+      }, 5500);
+    };
+
     const hour = new Date().getHours();
     fetch(`/api/greeting?hour=${hour}`)
       .then((res) => res.json())
       .then((data) => {
         if (hasUserActedRef.current) return;
-        const greetingText = data.greeting || 'Hello! How are you? Ask me anything.';
+        const taglineText = data.tagline || OPENING_HINDI_TAGLINE;
+        const hindiTimeLine = data.hindiGreeting || getHindiTimeGreeting(hour);
+        const fullSpokenGreeting =
+          data.spokenGreeting || `${hindiTimeLine} ${taglineText}`;
+        openingSpeechRef.current = fullSpokenGreeting;
+        const greetingText =
+          data.greeting ||
+          `${fullSpokenGreeting}\n\nबताइए, आज हम किस विषय पर बात करें?`;
+        const greetingLang = data.language || 'hi-IN';
         setMessages((prev) =>
           prev.length > 0
             ? prev
@@ -708,18 +1265,17 @@ export default function App() {
                   id: 'greeting_msg',
                   role: 'assistant',
                   text: greetingText,
+                  language: greetingLang,
                   timestamp: new Date().toISOString(),
                 },
               ]
         );
-        setAssistantState('GREETING');
-        void speak(greetingText, 'en', () => setAssistantState('IDLE'));
-        setTimeout(() => {
-          setAssistantState((s) => (s === 'GREETING' ? 'IDLE' : s));
-        }, 2500);
+        attemptEntranceSpeech(fullSpokenGreeting, greetingLang);
       })
       .catch(() => {
         if (hasUserActedRef.current) return;
+        const fallbackSpoken = getFullOpeningHindiGreeting(hour);
+        openingSpeechRef.current = fallbackSpoken;
         setMessages((prev) =>
           prev.length > 0
             ? prev
@@ -727,12 +1283,18 @@ export default function App() {
                 {
                   id: 'greeting_msg',
                   role: 'assistant',
-                  text: 'Hello! How are you? Ask me anything.',
+                  text: `${fallbackSpoken}\n\nबताइए, आज हम किस विषय पर बात करें?`,
+                  language: 'hi-IN',
                   timestamp: new Date().toISOString(),
                 },
               ]
         );
+        attemptEntranceSpeech(fallbackSpoken, 'hi-IN');
       });
+
+    return () => {
+      cleanupGestureListener();
+    };
   }, [speak, setAssistantState]);
 
   const handleSendMessage = (text: string) => {
@@ -784,8 +1346,236 @@ export default function App() {
 
   const triggerSignatureGreeting = () => {
     hasUserActedRef.current = true;
-    void speak('How are you?', 'en');
+    openingTaglineSpokenRef.current = true;
+    setAssistantState('GREETING');
+    const spoken = openingSpeechRef.current || getFullOpeningHindiGreeting();
+    void speak(spoken, 'hi-IN', () => setAssistantState('IDLE'));
   };
+
+  // Persistent Session & Saved Study Notes Handlers
+  const handleSelectSession = useCallback(
+    (session: ConversationSession) => {
+      hasUserActedRef.current = true;
+      if (inFlightAbortRef.current) {
+        inFlightAbortRef.current.abort();
+        inFlightAbortRef.current = null;
+      }
+      interruptSpeaking();
+      pausedTopicRef.current = null;
+      setPausedTopic(null);
+      liveTurnAccumulatedTextRef.current = '';
+      liveAssistantMsgIdRef.current = null;
+      const sanitized = sanitizeMessagesForPersistence(session.messages || []);
+      setActiveSessionId(session.id);
+      setMessages(sanitized);
+      try {
+        window.localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, session.id);
+      } catch {
+        // Ignore storage error
+      }
+    },
+    [interruptSpeaking]
+  );
+
+  const handleNewSession = useCallback(() => {
+    hasUserActedRef.current = true;
+    if (inFlightAbortRef.current) {
+      inFlightAbortRef.current.abort();
+      inFlightAbortRef.current = null;
+    }
+    interruptSpeaking();
+    pausedTopicRef.current = null;
+    setPausedTopic(null);
+    lastUserQuestionRef.current = '';
+    liveTurnAccumulatedTextRef.current = '';
+    liveAssistantMsgIdRef.current = null;
+    latestActiveSessionRef.current = null;
+    const newId = `conv_${Date.now()}`;
+    setActiveSessionId(newId);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, newId);
+    } catch {
+      // Ignore storage error
+    }
+    setMessages([
+      {
+        id: 'greeting_msg_' + Date.now(),
+        role: 'assistant',
+        text: `${getFullOpeningHindiGreeting()}\n\nनया सत्र शुरू हो गया है! बताइए, आज आप क्या जानना चाहते हैं?`,
+        language: 'hi-IN',
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+  }, [interruptSpeaking]);
+
+  const handleDeleteSession = useCallback(
+    (sessionId: string) => {
+      setSessions((prev) => {
+        const next = prev.filter((s) => s.id !== sessionId);
+        safePersistSessions(next, activeSessionId === sessionId ? '' : activeSessionId);
+        return next;
+      });
+      if (sessionId === activeSessionId) {
+        handleNewSession();
+      }
+      void fetch(`/api/history/${encodeURIComponent(sessionId)}?userId=default`, {
+        method: 'DELETE',
+      }).catch(() => {});
+    },
+    [activeSessionId, handleNewSession]
+  );
+
+  const handleCreateNote = useCallback(
+    async (
+      title: string,
+      content: string,
+      tags: string[],
+      visualContent?: VisualContentData,
+      sourceSessionTitle?: string
+    ) => {
+      const localFallbackNote: VoiceNote = {
+        id: 'note_' + Date.now(),
+        userId: 'default',
+        title: title.trim() || 'Study Note',
+        content: content.trim(),
+        tags,
+        createdAt: new Date().toISOString(),
+        visualContent,
+        sourceSessionTitle,
+      };
+      try {
+        const res = await fetch('/api/notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: 'default',
+            title: localFallbackNote.title,
+            content: localFallbackNote.content,
+            tags,
+            visualContent,
+            sourceSessionTitle,
+          }),
+        });
+        const data = res.ok ? await res.json() : null;
+        const savedNote: VoiceNote = data?.note || localFallbackNote;
+        setNotes((prev) => {
+          const next = [savedNote, ...prev.filter((n) => n.id !== savedNote.id)];
+          safePersistNotes(next);
+          return next;
+        });
+      } catch {
+        setNotes((prev) => {
+          const next = [localFallbackNote, ...prev];
+          safePersistNotes(next);
+          return next;
+        });
+      }
+    },
+    []
+  );
+
+  const handleSaveMessageAsNote = useCallback(
+    (message: ChatMessage) => {
+      const msgIdx = messages.findIndex((m) => m.id === message.id);
+      let precedingQuestion = '';
+      if (msgIdx > 0) {
+        for (let i = msgIdx - 1; i >= 0; i--) {
+          if (messages[i].role === 'user' && messages[i].text.trim()) {
+            precedingQuestion = messages[i].text.trim();
+            break;
+          }
+        }
+      }
+      const noteTitle =
+        message.visualContent?.title ||
+        (precedingQuestion
+          ? precedingQuestion.slice(0, 60)
+          : message.text.slice(0, 60)) ||
+        'Saved Study Note';
+      const tags: string[] = ['Study'];
+      if (message.visualContent?.type) {
+        tags.push(message.visualContent.type.toUpperCase());
+      }
+      const sessionTitle = deriveSessionTitle(messages, 'Study Session');
+      void handleCreateNote(
+        noteTitle,
+        message.text || message.visualContent?.summary || 'Saved visual study artifact',
+        tags,
+        message.visualContent,
+        sessionTitle
+      );
+    },
+    [messages, handleCreateNote]
+  );
+
+  const handleDeleteNote = useCallback((noteId: string) => {
+    setNotes((prev) => {
+      const next = prev.filter((n) => n.id !== noteId);
+      safePersistNotes(next);
+      return next;
+    });
+    void fetch(`/api/notes/${encodeURIComponent(noteId)}?userId=default`, {
+      method: 'DELETE',
+    }).catch(() => {});
+  }, []);
+
+  const savedMessageIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    for (const m of messages) {
+      const snippet = (m.text || '').trim();
+      const visualTitle = m.visualContent?.title;
+      const matched = notes.some(
+        (n) =>
+          (snippet && n.content.trim() === snippet) ||
+          (visualTitle && n.visualContent?.title === visualTitle && n.visualContent?.type === m.visualContent?.type)
+      );
+      if (matched) ids.add(m.id);
+    }
+    return ids;
+  }, [messages, notes]);
+
+  const handleExportSessionMarkdown = useCallback((session: ConversationSession) => {
+    const md = sessionToMarkdown(session.title, session.messages, session.updatedAt);
+    downloadMarkdownFile(session.title || 'modi-study-session', md);
+  }, []);
+
+  const handleExportSessionPdf = useCallback((session: ConversationSession) => {
+    setPrintPayload({
+      kind: 'session',
+      title: session.title || 'Modi Study Session',
+      updatedAt: session.updatedAt,
+      messages: sanitizeMessagesForPersistence(session.messages || []),
+    });
+  }, []);
+
+  const handleExportCurrentMarkdown = useCallback(() => {
+    const title = deriveSessionTitle(messages, 'Modi Study Session');
+    const md = sessionToMarkdown(title, messages, new Date().toISOString());
+    downloadMarkdownFile(title, md);
+  }, [messages]);
+
+  const handleExportCurrentPdf = useCallback(() => {
+    const title = deriveSessionTitle(messages, 'Modi Study Session');
+    setPrintPayload({
+      kind: 'session',
+      title,
+      updatedAt: new Date().toISOString(),
+      messages: sanitizeMessagesForPersistence(messages),
+    });
+  }, [messages]);
+
+  const handleExportNotesMarkdown = useCallback((list: VoiceNote[], title?: string) => {
+    const md = notesToMarkdown(list, title || 'Modi Saved Study Notes');
+    downloadMarkdownFile(title || 'modi-saved-study-notes', md);
+  }, []);
+
+  const handleExportNotesPdf = useCallback((list: VoiceNote[], title?: string) => {
+    setPrintPayload({
+      kind: 'notes',
+      title: title || 'Modi Saved Study Notes',
+      notes: list,
+    });
+  }, []);
 
   const avatarStageState = mapToAvatarStageState(assistantState);
   const isSpeakingNow = assistantState === 'SPEAKING' || assistantState === 'GREETING';
@@ -848,12 +1638,18 @@ export default function App() {
               : 'Idle · Ready';
 
   return (
-    <div className="min-h-screen bg-[#070E1D] text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-slate-950">
-      <Header
-        onOpenSettings={() => setSettingsModalOpen(true)}
-        onTriggerGreeting={triggerSignatureGreeting}
-        assistantState={assistantState}
-      />
+    <>
+      <div className="min-h-screen bg-[#070E1D] text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-slate-950 print:hidden">
+        <Header
+          onOpenSettings={() => setSettingsModalOpen(true)}
+          onTriggerGreeting={triggerSignatureGreeting}
+          onOpenHistory={() => {
+            setHistorySidebarTab('sessions');
+            setHistorySidebarOpen(true);
+          }}
+          savedCount={sessions.length + notes.length}
+          assistantState={assistantState}
+        />
 
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 py-6 lg:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-6 items-start">
@@ -904,6 +1700,21 @@ export default function App() {
               reaction={avatarReaction}
               onTriggerSpeak={handleAvatarClick}
             />
+
+            <button
+              type="button"
+              onClick={triggerSignatureGreeting}
+              title="Hear Modi's Hindi greeting and opening tagline"
+              className="w-full text-left rounded-xl bg-cyan-950/30 hover:bg-cyan-950/50 border border-cyan-500/25 hover:border-cyan-400/50 px-3.5 py-2 flex items-center justify-between gap-2.5 transition cursor-pointer group"
+            >
+              <span className="text-xs font-medium text-cyan-100 leading-snug">
+                &ldquo;{getFullOpeningHindiGreeting()}&rdquo;
+              </span>
+              <Volume2
+                className="w-3.5 h-3.5 text-cyan-400 shrink-0 group-hover:scale-110 transition-transform"
+                aria-hidden="true"
+              />
+            </button>
 
             {interimTranscript && (
               <div className="rounded-xl bg-cyan-950/35 border border-cyan-500/30 px-3 py-2 text-xs text-cyan-200 italic">
@@ -998,10 +1809,11 @@ export default function App() {
                     <button
                       type="button"
                       onClick={triggerSignatureGreeting}
+                      title={getFullOpeningHindiGreeting()}
                       className="min-h-[42px] px-3 py-2 rounded-xl bg-[#12213D] hover:border-cyan-400 border border-[#1E3356] text-slate-100 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                     >
                       <Volume2 className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-                      <span>Say &ldquo;How are you?&rdquo;</span>
+                      <span>मेरे भारतवासियों…</span>
                     </button>
                   )}
                 </>
@@ -1041,26 +1853,38 @@ export default function App() {
                 pausedTopicRef.current = null;
                 setPausedTopic(null);
               }}
-              onClearConversation={() => {
-                pausedTopicRef.current = null;
-                setPausedTopic(null);
-                lastUserQuestionRef.current = '';
-                liveTurnAccumulatedTextRef.current = '';
-                liveAssistantMsgIdRef.current = null;
-                interruptSpeaking();
-                setMessages([
-                  {
-                    id: 'greeting_msg_' + Date.now(),
-                    role: 'assistant',
-                    text: 'Fresh conversation started! What would you like to explore?',
-                    timestamp: new Date().toISOString(),
-                  },
-                ]);
+              onClearConversation={handleNewSession}
+              onOpenHistory={() => {
+                setHistorySidebarTab('sessions');
+                setHistorySidebarOpen(true);
               }}
+              savedSessionsCount={sessions.length}
+              onSaveMessageAsNote={handleSaveMessageAsNote}
+              savedMessageIds={savedMessageIds}
+              onExportMarkdown={handleExportCurrentMarkdown}
+              onExportPdf={handleExportCurrentPdf}
             />
           </div>
         </div>
       </main>
+
+      <SessionHistorySidebar
+        isOpen={historySidebarOpen}
+        initialTab={historySidebarTab}
+        onClose={() => setHistorySidebarOpen(false)}
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        onSelectSession={handleSelectSession}
+        onNewSession={handleNewSession}
+        onDeleteSession={handleDeleteSession}
+        onExportSessionMarkdown={handleExportSessionMarkdown}
+        onExportSessionPdf={handleExportSessionPdf}
+        notes={notes}
+        onCreateNote={(title, content, tags) => handleCreateNote(title, content, tags)}
+        onDeleteNote={handleDeleteNote}
+        onExportNotesMarkdown={handleExportNotesMarkdown}
+        onExportNotesPdf={handleExportNotesPdf}
+      />
 
       <SettingsModal
         isOpen={settingsModalOpen}
@@ -1075,6 +1899,9 @@ export default function App() {
         onClose={() => setVisionModalOpen(false)}
         onSubmitFile={handleUploadFile}
       />
-    </div>
+      </div>
+
+      <PrintStudyNotesView payload={printPayload} onDone={() => setPrintPayload(null)} />
+    </>
   );
 }

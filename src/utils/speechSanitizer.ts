@@ -40,6 +40,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
   swift: 'Swift code',
   ruby: 'Ruby code',
   php: 'PHP code',
+  visualizer: 'interactive visualizer',
 };
 
 /**
@@ -53,10 +54,13 @@ export function prepareTextForSpeech(text: string): string {
 
   let speech = text;
 
-  // 1. Strip and replace Markdown Code Blocks with natural spoken placeholders
+  // 1. Strip and replace Markdown Code / Visualizer Blocks with natural spoken placeholders
   const codeBlockRegex = /```([a-zA-Z0-9_#+-]*)\s*[\r\n]+([\s\S]*?)```/g;
   speech = speech.replace(codeBlockRegex, (_match, rawLang) => {
     const langKey = (rawLang || '').trim().toLowerCase();
+    if (langKey === 'visualizer') {
+      return ' Here is the interactive visualizer. ';
+    }
     const label = LANGUAGE_LABELS[langKey] || (langKey ? `${langKey} code` : 'code');
     return ` Here is the ${label}. `;
   });
