@@ -1,0 +1,105 @@
+{
+  "user_abhishek": [
+    {
+      "topic": "Python Basics & OOP",
+      "category": "Programming",
+      "level": "strong",
+      "questionsAttempted": 25,
+      "correct": 23,
+      "commonMistakes": [],
+      "lastStudied": "2026-12-02T11:19:24.343Z",
+      "needsRevision": false
+    },
+    {
+      "topic": "Arrays & Two Pointers",
+      "category": "Data Structures",
+      "level": "strong",
+      "questionsAttempted": 30,
+      "correct": 27,
+      "commonMistakes": [
+        "Off-by-one boundary index"
+      ],
+      "lastStudied": "2026-12-03T11:19:24.343Z",
+      "needsRevision": false
+    },
+    {
+      "topic": "Binary Trees & BST",
+      "category": "Data Structures",
+      "level": "developing",
+      "questionsAttempted": 15,
+      "correct": 10,
+      "commonMistakes": [
+        "inorder vs preorder confusion",
+        "Null check on leaf nodes"
+      ],
+      "lastStudied": "2026-12-04T11:19:24.343Z",
+      "needsRevision": true
+    },
+    {
+      "topic": "SQL & Database Queries",
+      "category": "Databases",
+      "level": "developing",
+      "questionsAttempted": 12,
+      "correct": 8,
+      "commonMistakes": [
+        "LEFT JOIN vs INNER JOIN null handling"
+      ],
+      "lastStudied": "2026-12-01T11:19:24.343Z",
+      "needsRevision": false
+    },
+    {
+      "topic": "Dynamic Programming",
+      "category": "Algorithms",
+      "level": "needs_practice",
+      "questionsAttempted": 14,
+      "correct": 4,
+      "commonMistakes": [
+        "Difficulty identifying state transition",
+        "Overlapping subproblem memoization bounds"
+      ],
+      "lastStudied": "2026-12-04T11:19:24.343Z",
+      "needsRevision": true
+    },
+    {
+      "topic": "Graph Algorithms & BFS",
+      "category": "Algorithms",
+      "level": "needs_practice",
+      "questionsAttempted": 9,
+      "correct": 3,
+      "commonMistakes": [
+        "BFS complexity calculation mistake (O(V+E))",
+        "Forgetting visited set in cycle detection"
+      ],
+      "lastStudied": "2026-12-03T11:19:24.343Z",
+      "needsRevision": true
+    }
+  ],
+  "__verify_tmp_user__": [
+    {
+      "topic": "Turing Machines",
+      "category": "General",
+      "level": "needs_practice",
+      "questionsAttempted": 2,
+      "correct": 1,
+      "commonMistakes": [
+        "Halting"
+      ],
+      "lastStudied": "2026-12-05T11:19:48.955Z",
+      "needsRevision": true
+    }
+  ],
+  "__verify_tmp_user_1796469599871": [
+    {
+      "topic": "Turing Machines",
+      "category": "General",
+      "level": "needs_practice",
+      "questionsAttempted": 1,
+      "correct": 1,
+      "commonMistakes": [
+        "Halting"
+      ],
+      "lastStudied": "2026-12-05T11:19:59.873Z",
+      "needsRevision": true
+    }
+  ]
+}

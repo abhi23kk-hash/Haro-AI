@@ -1,0 +1,2979 @@
+{
+  "user_abhishek": [
+    {
+      "id": "conv_1794732126986",
+      "title": "to the other",
+      "updatedAt": "2026-11-15T08:42:06.986Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731891849",
+          "role": "user",
+          "text": "who is the father of science",
+          "timestamp": "2026-11-15T08:38:11.849Z"
+        },
+        {
+          "id": "msg_res_1794731904142",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:38:24.142Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731909846",
+          "role": "user",
+          "text": "fuck u",
+          "timestamp": "2026-11-15T08:38:29.846Z"
+        },
+        {
+          "id": "msg_res_1794731913671",
+          "role": "assistant",
+          "text": "I'm sorry you're feeling frustrated. If there's something on your mind—whether it's about our study session, a specific topic, or just a bad day—I'm here to listen or help in any way I can. \n\nHow would you like to proceed? We can take a break, or if you're ready, we could get back to your interview preparation.",
+          "timestamp": "2026-11-15T08:38:33.671Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731928883",
+          "role": "user",
+          "text": "who is father of science.",
+          "timestamp": "2026-11-15T08:38:48.883Z"
+        },
+        {
+          "id": "msg_res_1794731930141",
+          "role": "assistant",
+          "text": "「科学の父」として最も広く知られているのは、**ガリレオ・ガリレイ**です。\n\n彼は望遠鏡を使って天体を観測し、実験と数学的な根拠に基づいて理論を証明するという「科学的手法」を確立したため、そのように呼ばれています。\n\nちなみに、哲学的な側面から科学の基礎を築いたという点で、アリストテレスがそのように呼ばれることもあります。\n\nこの話題について、もっと掘り下げてみますか？それとも、そろそろコーディングやアルゴリズムの練習に戻りますか？",
+          "timestamp": "2026-11-15T08:38:50.141Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732025743",
+          "role": "user",
+          "text": "viet",
+          "timestamp": "2026-11-15T08:40:25.743Z"
+        },
+        {
+          "id": "msg_res_1794732038107",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:40:38.107Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732071741",
+          "role": "user",
+          "text": "neither kirkuki ellaa avadhu ellaa kuduthu",
+          "timestamp": "2026-11-15T08:41:11.741Z"
+        },
+        {
+          "id": "msg_res_1794732073470",
+          "role": "assistant",
+          "text": "మీకు అర్థమైంది, మనం కొంచెం సరదాగా నేర్చుకుందాం.\n\n\"Father of Science\" అని ఎవరిని అంటారో తెలుసా? ముఖ్యంగా **గెలీలియో గెలీలీ**ని ఆధునిక సైన్స్ పితామహుడిగా పిలుస్తారు, ఎందుకంటే ఆయన ప్రయోగాల ద్వారా నిజాలను నిరూపించే పద్ధతిని మొదలుపెట్టారు.\n\nమనం ఇప్పుడు మీ ఇంటర్వ్యూ ప్రిపరేషన్‌లోకి వెళ్దామా? మీరు ఇంతకుముందు **Binary Trees** గురించి చదువుతున్నారు కదా, అందులో **In-order vs Pre-order traversal** మధ్య ఉన్న చిన్న తేడాను ఒకసారి రివిజన్ చేద్దామా? లేక వేరే ఏదైనా టాపిక్ మొదలుపెడదామా?",
+          "timestamp": "2026-11-15T08:41:13.470Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732083358",
+          "role": "user",
+          "text": "Bubble.",
+          "timestamp": "2026-11-15T08:41:23.358Z"
+        },
+        {
+          "id": "msg_res_1794732088226",
+          "role": "assistant",
+          "text": "Sure! Bubble Sort is a great place to start. \n\nImagine you have a line of people of different heights, and you want to sort them from shortest to tallest. You walk down the line, comparing two people standing next to each other. If the person on the left is taller than the person on the right, you swap them. By the time you reach the end of the line, the tallest person has \"bubbled up\" to the very last spot! You just repeat this process until everyone is in order.\n\nDoes that analogy make sense, or would you like to see how it looks in Python code?",
+          "timestamp": "2026-11-15T08:41:28.226Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732123741",
+          "role": "user",
+          "text": "to the other",
+          "timestamp": "2026-11-15T08:42:03.741Z"
+        },
+        {
+          "id": "msg_res_1794732126775",
+          "role": "assistant",
+          "text": "Sure! Let's look at the Python code for Bubble Sort. I've displayed it on your screen.\n\n\n\nNotice how the inner loop goes up to `n - i - 1`—that's because after each pass, the largest remaining number is already settled at the end, just like the tallest person in our line!\n\nWould you like to trace through a quick example together, or should we talk about its time complexity?",
+          "timestamp": "2026-11-15T08:42:06.775Z",
+          "citations": [],
+          "visualContent": {
+            "type": "code",
+            "title": "Python Code",
+            "code": "def bubble_sort(arr):\n    n = len(arr)\n    for i in range(n):\n        # Last i elements are already in place\n        for j in range(0, n - i - 1):\n            # Swap if the element found is greater than the next element\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n    return arr\n\n# Example usage:\nnumbers = [64, 34, 25, 12, 22, 11, 90]\nprint(\"Sorted array:\", bubble_sort(numbers))",
+            "language": "python"
+          }
+        }
+      ]
+    },
+    {
+      "id": "conv_1794732088395",
+      "title": "Bubble.",
+      "updatedAt": "2026-11-15T08:41:28.395Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731891849",
+          "role": "user",
+          "text": "who is the father of science",
+          "timestamp": "2026-11-15T08:38:11.849Z"
+        },
+        {
+          "id": "msg_res_1794731904142",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:38:24.142Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731909846",
+          "role": "user",
+          "text": "fuck u",
+          "timestamp": "2026-11-15T08:38:29.846Z"
+        },
+        {
+          "id": "msg_res_1794731913671",
+          "role": "assistant",
+          "text": "I'm sorry you're feeling frustrated. If there's something on your mind—whether it's about our study session, a specific topic, or just a bad day—I'm here to listen or help in any way I can. \n\nHow would you like to proceed? We can take a break, or if you're ready, we could get back to your interview preparation.",
+          "timestamp": "2026-11-15T08:38:33.671Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731928883",
+          "role": "user",
+          "text": "who is father of science.",
+          "timestamp": "2026-11-15T08:38:48.883Z"
+        },
+        {
+          "id": "msg_res_1794731930141",
+          "role": "assistant",
+          "text": "「科学の父」として最も広く知られているのは、**ガリレオ・ガリレイ**です。\n\n彼は望遠鏡を使って天体を観測し、実験と数学的な根拠に基づいて理論を証明するという「科学的手法」を確立したため、そのように呼ばれています。\n\nちなみに、哲学的な側面から科学の基礎を築いたという点で、アリストテレスがそのように呼ばれることもあります。\n\nこの話題について、もっと掘り下げてみますか？それとも、そろそろコーディングやアルゴリズムの練習に戻りますか？",
+          "timestamp": "2026-11-15T08:38:50.141Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732025743",
+          "role": "user",
+          "text": "viet",
+          "timestamp": "2026-11-15T08:40:25.743Z"
+        },
+        {
+          "id": "msg_res_1794732038107",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:40:38.107Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732071741",
+          "role": "user",
+          "text": "neither kirkuki ellaa avadhu ellaa kuduthu",
+          "timestamp": "2026-11-15T08:41:11.741Z"
+        },
+        {
+          "id": "msg_res_1794732073470",
+          "role": "assistant",
+          "text": "మీకు అర్థమైంది, మనం కొంచెం సరదాగా నేర్చుకుందాం.\n\n\"Father of Science\" అని ఎవరిని అంటారో తెలుసా? ముఖ్యంగా **గెలీలియో గెలీలీ**ని ఆధునిక సైన్స్ పితామహుడిగా పిలుస్తారు, ఎందుకంటే ఆయన ప్రయోగాల ద్వారా నిజాలను నిరూపించే పద్ధతిని మొదలుపెట్టారు.\n\nమనం ఇప్పుడు మీ ఇంటర్వ్యూ ప్రిపరేషన్‌లోకి వెళ్దామా? మీరు ఇంతకుముందు **Binary Trees** గురించి చదువుతున్నారు కదా, అందులో **In-order vs Pre-order traversal** మధ్య ఉన్న చిన్న తేడాను ఒకసారి రివిజన్ చేద్దామా? లేక వేరే ఏదైనా టాపిక్ మొదలుపెడదామా?",
+          "timestamp": "2026-11-15T08:41:13.470Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732083358",
+          "role": "user",
+          "text": "Bubble.",
+          "timestamp": "2026-11-15T08:41:23.358Z"
+        },
+        {
+          "id": "msg_res_1794732088226",
+          "role": "assistant",
+          "text": "Sure! Bubble Sort is a great place to start. \n\nImagine you have a line of people of different heights, and you want to sort them from shortest to tallest. You walk down the line, comparing two people standing next to each other. If the person on the left is taller than the person on the right, you swap them. By the time you reach the end of the line, the tallest person has \"bubbled up\" to the very last spot! You just repeat this process until everyone is in order.\n\nDoes that analogy make sense, or would you like to see how it looks in Python code?",
+          "timestamp": "2026-11-15T08:41:28.226Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794732073671",
+      "title": "neither kirkuki ellaa avadhu ellaa kudut",
+      "updatedAt": "2026-11-15T08:41:13.671Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731891849",
+          "role": "user",
+          "text": "who is the father of science",
+          "timestamp": "2026-11-15T08:38:11.849Z"
+        },
+        {
+          "id": "msg_res_1794731904142",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:38:24.142Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731909846",
+          "role": "user",
+          "text": "fuck u",
+          "timestamp": "2026-11-15T08:38:29.846Z"
+        },
+        {
+          "id": "msg_res_1794731913671",
+          "role": "assistant",
+          "text": "I'm sorry you're feeling frustrated. If there's something on your mind—whether it's about our study session, a specific topic, or just a bad day—I'm here to listen or help in any way I can. \n\nHow would you like to proceed? We can take a break, or if you're ready, we could get back to your interview preparation.",
+          "timestamp": "2026-11-15T08:38:33.671Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731928883",
+          "role": "user",
+          "text": "who is father of science.",
+          "timestamp": "2026-11-15T08:38:48.883Z"
+        },
+        {
+          "id": "msg_res_1794731930141",
+          "role": "assistant",
+          "text": "「科学の父」として最も広く知られているのは、**ガリレオ・ガリレイ**です。\n\n彼は望遠鏡を使って天体を観測し、実験と数学的な根拠に基づいて理論を証明するという「科学的手法」を確立したため、そのように呼ばれています。\n\nちなみに、哲学的な側面から科学の基礎を築いたという点で、アリストテレスがそのように呼ばれることもあります。\n\nこの話題について、もっと掘り下げてみますか？それとも、そろそろコーディングやアルゴリズムの練習に戻りますか？",
+          "timestamp": "2026-11-15T08:38:50.141Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732025743",
+          "role": "user",
+          "text": "viet",
+          "timestamp": "2026-11-15T08:40:25.743Z"
+        },
+        {
+          "id": "msg_res_1794732038107",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:40:38.107Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732071741",
+          "role": "user",
+          "text": "neither kirkuki ellaa avadhu ellaa kuduthu",
+          "timestamp": "2026-11-15T08:41:11.741Z"
+        },
+        {
+          "id": "msg_res_1794732073470",
+          "role": "assistant",
+          "text": "మీకు అర్థమైంది, మనం కొంచెం సరదాగా నేర్చుకుందాం.\n\n\"Father of Science\" అని ఎవరిని అంటారో తెలుసా? ముఖ్యంగా **గెలీలియో గెలీలీ**ని ఆధునిక సైన్స్ పితామహుడిగా పిలుస్తారు, ఎందుకంటే ఆయన ప్రయోగాల ద్వారా నిజాలను నిరూపించే పద్ధతిని మొదలుపెట్టారు.\n\nమనం ఇప్పుడు మీ ఇంటర్వ్యూ ప్రిపరేషన్‌లోకి వెళ్దామా? మీరు ఇంతకుముందు **Binary Trees** గురించి చదువుతున్నారు కదా, అందులో **In-order vs Pre-order traversal** మధ్య ఉన్న చిన్న తేడాను ఒకసారి రివిజన్ చేద్దామా? లేక వేరే ఏదైనా టాపిక్ మొదలుపెడదామా?",
+          "timestamp": "2026-11-15T08:41:13.470Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794732038298",
+      "title": "viet",
+      "updatedAt": "2026-11-15T08:40:38.298Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731891849",
+          "role": "user",
+          "text": "who is the father of science",
+          "timestamp": "2026-11-15T08:38:11.849Z"
+        },
+        {
+          "id": "msg_res_1794731904142",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:38:24.142Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731909846",
+          "role": "user",
+          "text": "fuck u",
+          "timestamp": "2026-11-15T08:38:29.846Z"
+        },
+        {
+          "id": "msg_res_1794731913671",
+          "role": "assistant",
+          "text": "I'm sorry you're feeling frustrated. If there's something on your mind—whether it's about our study session, a specific topic, or just a bad day—I'm here to listen or help in any way I can. \n\nHow would you like to proceed? We can take a break, or if you're ready, we could get back to your interview preparation.",
+          "timestamp": "2026-11-15T08:38:33.671Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731928883",
+          "role": "user",
+          "text": "who is father of science.",
+          "timestamp": "2026-11-15T08:38:48.883Z"
+        },
+        {
+          "id": "msg_res_1794731930141",
+          "role": "assistant",
+          "text": "「科学の父」として最も広く知られているのは、**ガリレオ・ガリレイ**です。\n\n彼は望遠鏡を使って天体を観測し、実験と数学的な根拠に基づいて理論を証明するという「科学的手法」を確立したため、そのように呼ばれています。\n\nちなみに、哲学的な側面から科学の基礎を築いたという点で、アリストテレスがそのように呼ばれることもあります。\n\nこの話題について、もっと掘り下げてみますか？それとも、そろそろコーディングやアルゴリズムの練習に戻りますか？",
+          "timestamp": "2026-11-15T08:38:50.141Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794732025743",
+          "role": "user",
+          "text": "viet",
+          "timestamp": "2026-11-15T08:40:25.743Z"
+        },
+        {
+          "id": "msg_res_1794732038107",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:40:38.107Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731930276",
+      "title": "who is father of science.",
+      "updatedAt": "2026-11-15T08:38:50.276Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731891849",
+          "role": "user",
+          "text": "who is the father of science",
+          "timestamp": "2026-11-15T08:38:11.849Z"
+        },
+        {
+          "id": "msg_res_1794731904142",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:38:24.142Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731909846",
+          "role": "user",
+          "text": "fuck u",
+          "timestamp": "2026-11-15T08:38:29.846Z"
+        },
+        {
+          "id": "msg_res_1794731913671",
+          "role": "assistant",
+          "text": "I'm sorry you're feeling frustrated. If there's something on your mind—whether it's about our study session, a specific topic, or just a bad day—I'm here to listen or help in any way I can. \n\nHow would you like to proceed? We can take a break, or if you're ready, we could get back to your interview preparation.",
+          "timestamp": "2026-11-15T08:38:33.671Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731928883",
+          "role": "user",
+          "text": "who is father of science.",
+          "timestamp": "2026-11-15T08:38:48.883Z"
+        },
+        {
+          "id": "msg_res_1794731930141",
+          "role": "assistant",
+          "text": "「科学の父」として最も広く知られているのは、**ガリレオ・ガリレイ**です。\n\n彼は望遠鏡を使って天体を観測し、実験と数学的な根拠に基づいて理論を証明するという「科学的手法」を確立したため、そのように呼ばれています。\n\nちなみに、哲学的な側面から科学の基礎を築いたという点で、アリストテレスがそのように呼ばれることもあります。\n\nこの話題について、もっと掘り下げてみますか？それとも、そろそろコーディングやアルゴリズムの練習に戻りますか？",
+          "timestamp": "2026-11-15T08:38:50.141Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731913815",
+      "title": "fuck u",
+      "updatedAt": "2026-11-15T08:38:33.815Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731891849",
+          "role": "user",
+          "text": "who is the father of science",
+          "timestamp": "2026-11-15T08:38:11.849Z"
+        },
+        {
+          "id": "msg_res_1794731904142",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:38:24.142Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731909846",
+          "role": "user",
+          "text": "fuck u",
+          "timestamp": "2026-11-15T08:38:29.846Z"
+        },
+        {
+          "id": "msg_res_1794731913671",
+          "role": "assistant",
+          "text": "I'm sorry you're feeling frustrated. If there's something on your mind—whether it's about our study session, a specific topic, or just a bad day—I'm here to listen or help in any way I can. \n\nHow would you like to proceed? We can take a break, or if you're ready, we could get back to your interview preparation.",
+          "timestamp": "2026-11-15T08:38:33.671Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731904956",
+      "title": "who is the father of science",
+      "updatedAt": "2026-11-15T08:38:24.956Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731891849",
+          "role": "user",
+          "text": "who is the father of science",
+          "timestamp": "2026-11-15T08:38:11.849Z"
+        },
+        {
+          "id": "msg_res_1794731904142",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:38:24.142Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731871091",
+      "title": "talk in japanes",
+      "updatedAt": "2026-11-15T08:37:51.091Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731869564",
+          "role": "user",
+          "text": "talk in japanes",
+          "timestamp": "2026-11-15T08:37:49.564Z"
+        },
+        {
+          "id": "msg_res_1794731870964",
+          "role": "assistant",
+          "text": "承知いたしました。これからは日本語でお話ししますね。\n\nAI（人工知能）についてですが、簡単に言うと「コンピュータに人間の知的な能力を持たせる技術」のことです。膨大なデータの中からパターンを見つけ出し、推論したり、新しいものを作り出したりします。\n\n例えば、料理のレシピを丸暗記するのではなく、色々な料理を作る過程を通じて「どういう組み合わせが美味しいか」というコツを自分で掴むシェフのようなものですね。\n\nここまでで、何か気になることや、もっと詳しく知りたい部分はありますか？",
+          "timestamp": "2026-11-15T08:37:50.964Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731746072",
+      "title": "What is AI?",
+      "updatedAt": "2026-11-15T08:35:46.072Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731744503",
+          "role": "user",
+          "text": "What is AI?",
+          "timestamp": "2026-11-15T08:35:44.503Z"
+        },
+        {
+          "id": "msg_res_1794731745945",
+          "role": "assistant",
+          "text": "AI, or Artificial Intelligence, is basically teaching computers to \"think\" and solve problems like humans do—by spotting patterns, learning from data, and making decisions.\n\nThink of it like training an apprentice: instead of giving the computer a rigid set of rules for every single situation, you show it thousands of examples, and it learns the underlying logic on its own. \n\nDoes that make sense as a starting point, or would you like me to use a real-world analogy to explain how it \"learns\"?",
+          "timestamp": "2026-11-15T08:35:45.945Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731739310",
+      "title": "what is main difference between",
+      "updatedAt": "2026-11-15T08:35:39.310Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731737851",
+          "role": "user",
+          "text": "what is main difference between",
+          "timestamp": "2026-11-15T08:35:37.851Z"
+        },
+        {
+          "id": "msg_res_1794731739063",
+          "role": "assistant",
+          "text": "I think you cut off there! Were you asking about the difference between **LEFT JOIN and INNER JOIN**, or perhaps **Inorder and Preorder** traversals? \n\nGo ahead and finish your question—I'm ready to explain it with an analogy whenever you're ready.",
+          "timestamp": "2026-11-15T08:35:39.063Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731728813",
+      "title": "what is the main difference between",
+      "updatedAt": "2026-11-15T08:35:28.813Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731722594",
+          "role": "user",
+          "text": "what is",
+          "timestamp": "2026-11-15T08:35:22.594Z"
+        },
+        {
+          "id": "msg_1794731727427",
+          "role": "user",
+          "text": "what is the main difference between",
+          "timestamp": "2026-11-15T08:35:27.427Z"
+        },
+        {
+          "id": "msg_res_1794731728665",
+          "role": "assistant",
+          "text": "I'm doing great, thank you for asking! \n\nIt sounds like you were about to ask about a comparison—perhaps **LEFT JOIN vs. INNER JOIN** in SQL, or maybe **Inorder vs. Preorder** tree traversals, since those were flagged as areas to strengthen? \n\nGo ahead, what two things are we comparing?",
+          "timestamp": "2026-11-15T08:35:28.665Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731713809",
+      "title": "Hey Aura, how are you?",
+      "updatedAt": "2026-11-15T08:35:13.809Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731701549",
+          "role": "user",
+          "text": "Hey Aura, how are you?",
+          "timestamp": "2026-11-15T08:35:01.549Z"
+        },
+        {
+          "id": "msg_res_1794731713695",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:35:13.695Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731685427",
+      "title": "hi vera can you hear me",
+      "updatedAt": "2026-11-15T08:34:45.427Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731684251",
+          "role": "user",
+          "text": "hi vera can you hear me",
+          "timestamp": "2026-11-15T08:34:44.251Z"
+        },
+        {
+          "id": "msg_res_1794731685316",
+          "role": "assistant",
+          "text": "I can hear you perfectly! Although I'm AURA, your AI assistant, I'm ready to get to work. Since we were just looking at the number 27, did you have a specific problem in mind, or should we jump back into your interview preparation—maybe tackling those Graph traversals where we ran into trouble before?",
+          "timestamp": "2026-11-15T08:34:45.316Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731675463",
+      "title": "27",
+      "updatedAt": "2026-11-15T08:34:35.463Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794731667671",
+          "role": "user",
+          "text": "27",
+          "timestamp": "2026-11-15T08:34:27.671Z"
+        },
+        {
+          "id": "msg_res_1794731672103",
+          "role": "assistant",
+          "text": "27. A solid number to start with! Are we looking at a specific math problem involving 27, or should we use it as a base to practice some complexity analysis for your placement prep? \n\nTell me, what's on your agenda?",
+          "timestamp": "2026-11-15T08:34:32.103Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794731659087",
+      "title": "co presented by 123 new days this is it ",
+      "updatedAt": "2026-11-15T08:34:19.088Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were exploring who is the cm of karnataka recently. Would you like to continue?",
+          "timestamp": "2026-11-15T08:34:04.820Z"
+        },
+        {
+          "id": "msg_1794731655001",
+          "role": "user",
+          "text": "co presented by 123 new days this is it enjoy the taste",
+          "timestamp": "2026-11-15T08:34:15.001Z"
+        },
+        {
+          "id": "msg_res_1794731657863",
+          "role": "assistant",
+          "text": "That sounds like an upbeat way to start the day! I'm ready whenever you are—are we diving back into your placement prep, perhaps brushing up on those Graph Algorithms, or is there something else on your mind today?",
+          "timestamp": "2026-11-15T08:34:17.863Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794730815841",
+      "title": "who is the cm of karnataka",
+      "updatedAt": "2026-11-15T08:20:15.841Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were working on DSA yesterday. Would you like to continue?",
+          "timestamp": "2026-11-15T08:17:25.200Z"
+        },
+        {
+          "id": "msg_1794730665162",
+          "role": "user",
+          "text": "give the cmrit college website.",
+          "timestamp": "2026-11-15T08:17:45.162Z"
+        },
+        {
+          "id": "msg_res_1794730670662",
+          "role": "assistant",
+          "text": "Sure, I've displayed the link to the CMRIT official website for you.\n\n[https://www.cmrit.ac.in/](https://www.cmrit.ac.in/)\n\nSince you're prepping for placements, are you looking for the placement statistics there, or should we dive back into some practice—perhaps a quick problem on Binary Trees to build on our last session?",
+          "timestamp": "2026-11-15T08:17:50.662Z",
+          "citations": [],
+          "visualContent": {
+            "type": "link",
+            "title": "Official Web Portal",
+            "url": "https://www.cmrit.ac.in/](https://www.cmrit.ac.in/",
+            "urlLabel": "Open Official Portal"
+          }
+        },
+        {
+          "id": "msg_1794730694486",
+          "role": "user",
+          "text": "what is PPP in CN.",
+          "timestamp": "2026-11-15T08:18:14.486Z"
+        },
+        {
+          "id": "msg_res_1794730706667",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:18:26.667Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794730722387",
+          "role": "user",
+          "text": "What is PPP CN.",
+          "timestamp": "2026-11-15T08:18:42.387Z"
+        },
+        {
+          "id": "msg_res_1794730723710",
+          "role": "assistant",
+          "text": "In Computer Networks, **PPP** stands for **Point-to-Point Protocol**. Think of it as a dedicated, private conversation line between two specific nodes—like a direct phone call between two computers rather than a broadcast to everyone in a room.\n\nIt’s mainly used to establish a direct connection between two routers or a computer and an ISP server, handling things like authentication (making sure you are who you say you are) and error detection.\n\nDoes that analogy make sense, or would you like me to explain how it compares to other protocols like Ethernet?",
+          "timestamp": "2026-11-15T08:18:43.710Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794730784514",
+          "role": "user",
+          "text": "who is the CM of karnataka.",
+          "timestamp": "2026-11-15T08:19:44.514Z"
+        },
+        {
+          "id": "msg_res_1794730790933",
+          "role": "assistant",
+          "text": "I heard your question. Let's continue—what concept or problem shall we focus on next?",
+          "timestamp": "2026-11-15T08:19:50.933Z"
+        },
+        {
+          "id": "msg_1794730803304",
+          "role": "user",
+          "text": "who is the cm of karnataka",
+          "timestamp": "2026-11-15T08:20:03.304Z"
+        },
+        {
+          "id": "msg_res_1794730815707",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:20:15.707Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794730723842",
+      "title": "What is PPP CN.",
+      "updatedAt": "2026-11-15T08:18:43.842Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were working on DSA yesterday. Would you like to continue?",
+          "timestamp": "2026-11-15T08:17:25.200Z"
+        },
+        {
+          "id": "msg_1794730665162",
+          "role": "user",
+          "text": "give the cmrit college website.",
+          "timestamp": "2026-11-15T08:17:45.162Z"
+        },
+        {
+          "id": "msg_res_1794730670662",
+          "role": "assistant",
+          "text": "Sure, I've displayed the link to the CMRIT official website for you.\n\n[https://www.cmrit.ac.in/](https://www.cmrit.ac.in/)\n\nSince you're prepping for placements, are you looking for the placement statistics there, or should we dive back into some practice—perhaps a quick problem on Binary Trees to build on our last session?",
+          "timestamp": "2026-11-15T08:17:50.662Z",
+          "citations": [],
+          "visualContent": {
+            "type": "link",
+            "title": "Official Web Portal",
+            "url": "https://www.cmrit.ac.in/](https://www.cmrit.ac.in/",
+            "urlLabel": "Open Official Portal"
+          }
+        },
+        {
+          "id": "msg_1794730694486",
+          "role": "user",
+          "text": "what is PPP in CN.",
+          "timestamp": "2026-11-15T08:18:14.486Z"
+        },
+        {
+          "id": "msg_res_1794730706667",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:18:26.667Z",
+          "citations": []
+        },
+        {
+          "id": "msg_1794730722387",
+          "role": "user",
+          "text": "What is PPP CN.",
+          "timestamp": "2026-11-15T08:18:42.387Z"
+        },
+        {
+          "id": "msg_res_1794730723710",
+          "role": "assistant",
+          "text": "In Computer Networks, **PPP** stands for **Point-to-Point Protocol**. Think of it as a dedicated, private conversation line between two specific nodes—like a direct phone call between two computers rather than a broadcast to everyone in a room.\n\nIt’s mainly used to establish a direct connection between two routers or a computer and an ISP server, handling things like authentication (making sure you are who you say you are) and error detection.\n\nDoes that analogy make sense, or would you like me to explain how it compares to other protocols like Ethernet?",
+          "timestamp": "2026-11-15T08:18:43.710Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794730706778",
+      "title": "what is PPP in CN.",
+      "updatedAt": "2026-11-15T08:18:26.778Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were working on DSA yesterday. Would you like to continue?",
+          "timestamp": "2026-11-15T08:17:25.200Z"
+        },
+        {
+          "id": "msg_1794730665162",
+          "role": "user",
+          "text": "give the cmrit college website.",
+          "timestamp": "2026-11-15T08:17:45.162Z"
+        },
+        {
+          "id": "msg_res_1794730670662",
+          "role": "assistant",
+          "text": "Sure, I've displayed the link to the CMRIT official website for you.\n\n[https://www.cmrit.ac.in/](https://www.cmrit.ac.in/)\n\nSince you're prepping for placements, are you looking for the placement statistics there, or should we dive back into some practice—perhaps a quick problem on Binary Trees to build on our last session?",
+          "timestamp": "2026-11-15T08:17:50.662Z",
+          "citations": [],
+          "visualContent": {
+            "type": "link",
+            "title": "Official Web Portal",
+            "url": "https://www.cmrit.ac.in/](https://www.cmrit.ac.in/",
+            "urlLabel": "Open Official Portal"
+          }
+        },
+        {
+          "id": "msg_1794730694486",
+          "role": "user",
+          "text": "what is PPP in CN.",
+          "timestamp": "2026-11-15T08:18:14.486Z"
+        },
+        {
+          "id": "msg_res_1794730706667",
+          "role": "assistant",
+          "text": "I understand. Let's explore that together. Would you like a brief explanation, a concrete example, or shall we test it with a short quiz question?",
+          "timestamp": "2026-11-15T08:18:26.667Z",
+          "citations": []
+        }
+      ]
+    },
+    {
+      "id": "conv_1794730670774",
+      "title": "give the cmrit college website.",
+      "updatedAt": "2026-11-15T08:17:50.774Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. We were working on DSA yesterday. Would you like to continue?",
+          "timestamp": "2026-11-15T08:17:25.200Z"
+        },
+        {
+          "id": "msg_1794730665162",
+          "role": "user",
+          "text": "give the cmrit college website.",
+          "timestamp": "2026-11-15T08:17:45.162Z"
+        },
+        {
+          "id": "msg_res_1794730670662",
+          "role": "assistant",
+          "text": "Sure, I've displayed the link to the CMRIT official website for you.\n\n[https://www.cmrit.ac.in/](https://www.cmrit.ac.in/)\n\nSince you're prepping for placements, are you looking for the placement statistics there, or should we dive back into some practice—perhaps a quick problem on Binary Trees to build on our last session?",
+          "timestamp": "2026-11-15T08:17:50.662Z",
+          "citations": [],
+          "visualContent": {
+            "type": "link",
+            "title": "Official Web Portal",
+            "url": "https://www.cmrit.ac.in/](https://www.cmrit.ac.in/",
+            "urlLabel": "Open Official Portal"
+          }
+        }
+      ]
+    },
+    {
+      "id": "conv_yesterday",
+      "title": "DSA Revision — Binary Trees & Traversal",
+      "updatedAt": "2026-11-14T08:17:02.348Z",
+      "messages": [
+        {
+          "id": "msg_1",
+          "role": "assistant",
+          "text": "Good afternoon, Abhishek. Ready for our DSA revision?",
+          "timestamp": "2026-11-14T08:17:02.348Z"
+        },
+        {
+          "id": "msg_2",
+          "role": "user",
+          "text": "Yes, let us focus on Binary Trees today.",
+          "timestamp": "2026-11-14T08:17:32.348Z"
+        },
+        {
+          "id": "msg_3",
+          "role": "assistant",
+          "text": "Great. We reviewed root, children, and started traversal order. Let us continue soon.",
+          "timestamp": "2026-11-14T08:18:02.348Z"
+        }
+      ]
+    }
+  ],
+  "default": [
+    {
+      "id": "conv_1796474614482",
+      "title": "Give detailed explanation of japanese culture in j…",
+      "updatedAt": "2026-12-07T10:12:10.218Z",
+      "messages": [
+        {
+          "id": "greeting_msg_1796474614483",
+          "role": "assistant",
+          "text": "शुभ संध्या! मेरे भारतवासियों, आज मैं आपसे कुछ कहना चाहता हूँ…\n\nनया सत्र शुरू हो गया है! बताइए, आज आप क्या जानना चाहते हैं?",
+          "language": "hi-IN",
+          "timestamp": "2026-12-05T12:43:34.483Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796474636697",
+          "role": "user",
+          "text": "Give detailed explanation of japanese culture in japanese only",
+          "timestamp": "2026-12-05T12:43:56.697Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796474636698",
+          "role": "assistant",
+          "text": "日本文化の大きな特徴は、 自然との共生や、 季節の移り 変わりを愛でる繊細 な感性です。 また、職 人の技術や完璧 さを追求する 姿勢、そして 静寂の中で 心を見つめる禅 の精神も、文化 全体に息づいて います。",
+          "timestamp": "2026-12-05T12:43:56.697Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796474656705",
+          "role": "user",
+          "text": "Only this much about japanese culture",
+          "timestamp": "2026-12-05T12:44:16.705Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796474656706",
+          "role": "assistant",
+          "text": "承知いたしました。日本の 文化は本当に 奥が深いですが、 今回はここまで にしておきましょうね。 何か他にお話 したいことはありますか?",
+          "timestamp": "2026-12-05T12:44:16.705Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796474670307",
+          "role": "user",
+          "text": "Give about 20 lines",
+          "timestamp": "2026-12-05T12:44:30.307Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796474670308",
+          "role": "assistant",
+          "text": "日本の文化は、豊かな自然 と共に生きる繊細 な感性と、長い 歴史の中で 培われた伝統 の調和にあります。 まず、 「和」の精神 は、社会や人間 関係において 調和を最も 大切にする考え 方です。そして、 訪れる 人を心から歓迎 する「おもてなし」 の心は、日本の サービス精神 の根底にあります。 礼儀 や相手への敬意を 表す「礼」も、 日常生活のあらゆ る場面で見られます。 伝統芸能 である茶道 や華道は、 単に技術を学ぶ だけではなく、精神 を高める道 とされています。禅の 教えは、 静寂の中で 心を見つめ、内なる 平穏を求める ことの大切さを説いて います。また、 職人の 技術に対する妥協 のない姿勢や、 完璧さを追求 する美学は、 工芸品や現代 の製品の多く にも反映されています。 食文化 では、旬の食材 を活かした和食 がヘルシーでバランス が取れていると評価 されています。季節 の移り変わりを 楽しむ習慣は、 花見や紅葉狩り などの行事に現れて います。最新 のトレンドと古い 伝統が共存する東京 のような都市と、歴史 的な情緒 が残る京都のような 場所の両方を楽しめる のが魅力です。 アニメやマンガ、ゲーム などの現代ポップ カルチャーも世界中で 愛されています。 さらに、温泉文化 は日々の疲れ を癒す大切な場所 となっています。このように、 日本文化 は多面的な魅力に 溢れており、多くの 人を惹きつけてやみません。",
+          "timestamp": "2026-12-05T12:44:30.307Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796636652891",
+          "role": "user",
+          "text": "Can u create an image for coimbatore shiv (isha foundation)",
+          "timestamp": "2026-12-07T09:44:12.891Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796636652892",
+          "role": "assistant",
+          "text": "कोयंबटूर के ईशा फाउंडेशन वाले आदियोगी शिव की एक बहुत ही सुंदर और शांत छवि मैंने बनाई है। इसमें वे वल्लियांगिरि पहाड़ियों के बीच गोल्डन आर के समय बहुत ही दिव्य लग रहे हैं। कैसी लगी आपको?",
+          "timestamp": "2026-12-07T09:44:12.891Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Adiyogi Shiva Statue",
+            "prompt": "A majestic and serene artistic illustration of the Adiyogi Shiva statue at Isha Foundation in Coimbatore. The towering statue should be surrounded by the beautiful, misty Velliangiri mountains in the background during a golden hour sunset, casting a divine and peaceful glow over the entire landscape with a few devotees meditating peacefully at its base.",
+            "imageUrl": "/api/images/gen_4beeae8a7f59b601.jpg",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796636883766",
+          "role": "user",
+          "text": "Give link for aadhaar card",
+          "timestamp": "2026-12-07T09:48:03.766Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796636883767",
+          "role": "assistant",
+          "text": "बिलकुल! आधार कार्ड से जुड़ी सभी ज़रूरी सेवाओं, जैसे कि स्टेटस चेक करना या जानकारी अपडेट करना, के लिए आप myAadhaar पोर्टल का इस्तेमाल कर सकते हैं। मैंने आपके लिए इसका लिंक यहाँ दे दिया है।",
+          "timestamp": "2026-12-07T09:48:03.766Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "link",
+            "title": "Aadhaar Card Official Portal",
+            "url": "https://myaadhaar.uidai.gov.in/",
+            "urlLabel": "Open Official Portal",
+            "summary": "You can access official Aadhaar services, including updates and downloads, through the myAadhaar portal."
+          }
+        },
+        {
+          "id": "msg_1796637330797",
+          "role": "user",
+          "text": "Coimbatore shiv statue image",
+          "timestamp": "2026-12-07T09:55:30.797Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_real_img_1796637330797",
+          "role": "assistant",
+          "text": "Here is the real photo I found from en.wikipedia.org!",
+          "timestamp": "2026-12-07T09:55:30.797Z",
+          "visualContent": {
+            "type": "image",
+            "title": "Coimbatore shiv statue",
+            "prompt": "Coimbatore shiv statue",
+            "imageUrl": "/api/images/real_55804dd1231bbd62.jpg",
+            "imageSourceKind": "real_web",
+            "sourcePageUrl": "https://en.wikipedia.org/wiki/Adiyogi_Shiva_bust",
+            "sourceDomain": "en.wikipedia.org",
+            "status": "completed"
+          },
+          "sourcesSummary": [
+            {
+              "title": "Gandhipuram, Coimbatore — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Gandhipuram,_Coimbatore",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for Gandhipuram, Coimbatore"
+              ]
+            },
+            {
+              "title": "Adiyogi Shiva bust — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Adiyogi_Shiva_bust",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for Adiyogi Shiva bust"
+              ]
+            }
+          ],
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796637424941",
+          "role": "user",
+          "text": "Get image of dodaganapathi which is in basvangudi",
+          "timestamp": "2026-12-07T09:57:04.941Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_real_img_1796637424941",
+          "role": "assistant",
+          "text": "I couldn't find a publicly downloadable real photo for \"dodaganapathi which is in basvangudi\" right now.",
+          "timestamp": "2026-12-07T09:57:04.941Z",
+          "visualContent": {
+            "type": "image",
+            "title": "Dodaganapathi which is in basvangudi",
+            "prompt": "dodaganapathi which is in basvangudi",
+            "imageSourceKind": "real_web",
+            "status": "failed",
+            "error": "I couldn't find a publicly downloadable real photo for \"dodaganapathi which is in basvangudi\" right now."
+          },
+          "sourcesSummary": [],
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796637433754",
+          "role": "user",
+          "text": "Generate an image of dodaganapathi which is in basvangudi",
+          "timestamp": "2026-12-07T09:57:13.754Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_real_img_1796637433754",
+          "role": "assistant",
+          "text": "I couldn't find a publicly downloadable real photo for \"dodaganapathi which is in basvangudi\" right now.",
+          "timestamp": "2026-12-07T09:57:13.754Z",
+          "visualContent": {
+            "type": "image",
+            "title": "Dodaganapathi which is in basvangudi",
+            "prompt": "dodaganapathi which is in basvangudi",
+            "imageSourceKind": "real_web",
+            "status": "failed",
+            "error": "I couldn't find a publicly downloadable real photo for \"dodaganapathi which is in basvangudi\" right now."
+          },
+          "sourcesSummary": [],
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796637811894",
+          "role": "user",
+          "text": "Generate an image of dodaganapathi which is in basvangudi",
+          "timestamp": "2026-12-07T10:03:31.894Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_real_img_1796637811894",
+          "role": "assistant",
+          "text": "Here is the real photo I found from commons.wikimedia.org!",
+          "timestamp": "2026-12-07T10:03:31.894Z",
+          "visualContent": {
+            "type": "image",
+            "title": "Dodaganapathi which is in basvangudi",
+            "prompt": "dodaganapathi which is in basvangudi",
+            "imageUrl": "/api/images/real_fa3616149e1380f6.jpg",
+            "imageSourceKind": "real_web",
+            "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Shree_Dodda_Ganapathi_Temple.jpg",
+            "sourceDomain": "commons.wikimedia.org",
+            "status": "completed"
+          },
+          "sourcesSummary": [
+            {
+              "title": "Bengaluru West City Corporation — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Bengaluru_West_City_Corporation",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for Bengaluru West City Corporation"
+              ]
+            }
+          ],
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796637845952",
+          "role": "user",
+          "text": "I need God image not the outside one",
+          "timestamp": "2026-12-07T10:04:05.952Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_real_img_1796637845952",
+          "role": "assistant",
+          "text": "Here is the real photo I found from en.wikipedia.org!",
+          "timestamp": "2026-12-07T10:04:05.952Z",
+          "visualContent": {
+            "type": "image",
+            "title": "I need God not outside one",
+            "prompt": "I need God not outside one",
+            "imageUrl": "/api/images/real_963fb06ce85fdfb0.jpg",
+            "imageSourceKind": "real_web",
+            "sourcePageUrl": "https://en.wikipedia.org/wiki/God_in_Judaism",
+            "sourceDomain": "en.wikipedia.org",
+            "status": "completed"
+          },
+          "sourcesSummary": [
+            {
+              "title": "Jupiter (god) — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Jupiter_(god)",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for Jupiter (god)"
+              ]
+            },
+            {
+              "title": "God the Father — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/God_the_Father",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for God the Father"
+              ]
+            },
+            {
+              "title": "God — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/God",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for God"
+              ]
+            },
+            {
+              "title": "God in Judaism — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/God_in_Judaism",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for God in Judaism"
+              ]
+            }
+          ],
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796637985657",
+          "role": "user",
+          "text": "Dodda basvana statue",
+          "timestamp": "2026-12-07T10:06:25.657Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_real_img_1796637985657",
+          "role": "assistant",
+          "text": "Here is the real photo I found from en.wikipedia.org!",
+          "timestamp": "2026-12-07T10:06:25.657Z",
+          "visualContent": {
+            "type": "image",
+            "title": "Dodda basvana statue",
+            "prompt": "Dodda basvana statue",
+            "imageUrl": "/api/images/real_bae6e22b246d0ebb.jpg",
+            "imageSourceKind": "real_web",
+            "sourcePageUrl": "https://en.wikipedia.org/wiki/Dodda_Basavana_Gudi",
+            "sourceDomain": "en.wikipedia.org",
+            "status": "completed"
+          },
+          "sourcesSummary": [
+            {
+              "title": "Dodda Basavana Gudi — Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Dodda_Basavana_Gudi",
+              "domain": "en.wikipedia.org",
+              "kind": "article",
+              "takeaways": [
+                "Wikipedia article photo for Dodda Basavana Gudi"
+              ]
+            }
+          ],
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796638006823",
+          "role": "user",
+          "text": "It's not correct",
+          "timestamp": "2026-12-07T10:06:46.823Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796638006824",
+          "role": "assistant",
+          "text": "अरे, मुझे माफ़ करना! शायद आपको सही वाली मूर्ति नहीं दिखी। क्या आप मुझे बता सकते हैं कि आप किस तरह का फोटो देखना चाहते थे ताकि मैं दोबारा सही ढूंढ सकूँ?",
+          "timestamp": "2026-12-07T10:06:46.823Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796638277058",
+          "role": "user",
+          "text": "Show the images of some shoes like puma or anything",
+          "timestamp": "2026-12-07T10:11:17.058Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796638277059",
+          "role": "assistant",
+          "text": "ये देखो, कुछ कमाल के स्टाइलिश स्नीकर्स! एकदम मॉडर्न डिज़ाइन है जो आपको काफी कूल लुक देगा। क्या आप ऐसे ही स्पोर्ट्स शूज ढूंढ रहे हैं या फिर कोई और स्टाइल पसंद है?",
+          "timestamp": "2026-12-07T10:11:17.058Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Puma Sneakers",
+            "prompt": "A pair of modern, stylish Puma sneakers in a dynamic athletic setting.",
+            "imageUrl": "/api/images/gen_13766ac5fe2fd7ef.jpg",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796638302786",
+          "role": "user",
+          "text": "What about a wildcraft bag",
+          "timestamp": "2026-12-07T10:11:42.786Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796638302787",
+          "role": "assistant",
+          "text": "यह रहा एक बढ़िया और मज़बूत बैकपैक! वाइल्डक्राफ्ट के बैग्स अपनी ड्यूरेबिलिटी के लिए जाने जाते हैं, तो अगर आप ट्रेकिंग का प्लान कर रहे हैं या रोज़ इस्तेमाल के लिए चाहिए, तो यह परफेक्ट रहेगा। कैसा लगा आपको?",
+          "timestamp": "2026-12-07T10:11:42.786Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Wildcraft Backpack",
+            "prompt": "A durable and stylish Wildcraft backpack in a natural outdoor setting, suitable for trekking or daily use.",
+            "imageUrl": "/api/images/gen_37ace70ae4e449d2.jpg",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796638318768",
+          "role": "user",
+          "text": "A  white cobra",
+          "timestamp": "2026-12-07T10:11:58.768Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796638318769",
+          "role": "assistant",
+          "text": "यह देखो, एक बेहद ही शानदार और रसीला सफेद कोबरा! इसकी चमकती हुई स्केल्स और फन फैलाए हुए पोज़, इसे वाकई बहुत खूबसूरत और डरावना दोनों बनाते हैं। कैसा लगा आपको?",
+          "timestamp": "2026-12-07T10:11:58.768Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Majestic White Cobra",
+            "prompt": "A majestic and striking white cobra with iridescent scales, posing defensively with its hood flared, against a dark, dramatic background to emphasize its pristine color.",
+            "imageUrl": "/api/images/gen_bb5cd5584b262f46.jpg",
+            "status": "completed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "conv_1796371832746",
+      "title": "Generate the spider man image",
+      "updatedAt": "2026-12-04T08:29:22.612Z",
+      "messages": [
+        {
+          "id": "greeting_msg",
+          "role": "assistant",
+          "text": "शुभ दोपहर! मेरे भारतवासियों, आज मैं आपसे कुछ कहना चाहता हूँ…\n\nबताइए, आज हम किस विषय पर बात करें?",
+          "language": "hi-IN",
+          "timestamp": "2026-12-04T08:15:23.952Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372488560",
+          "role": "user",
+          "text": "Generate the spider man image",
+          "timestamp": "2026-12-04T08:21:28.560Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_img_1796372488560",
+          "role": "assistant",
+          "text": "Here is the image I created for you! How does it look?",
+          "timestamp": "2026-12-04T08:21:28.560Z",
+          "visualContent": {
+            "type": "image",
+            "title": "The spider man",
+            "prompt": "the spider man",
+            "status": "completed"
+          },
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372503237",
+          "role": "user",
+          "text": "What about Dr doom",
+          "timestamp": "2026-12-04T08:21:43.237Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372503238",
+          "role": "assistant",
+          "text": "I've got you covered! Here's a cinematic look at Doctor Doom, complete with his mask and that iconic green cloak. What do you think?",
+          "timestamp": "2026-12-04T08:21:43.237Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Doctor Doom",
+            "prompt": "Cinematic portrait of Doctor Doom, wearing his iconic metallic mask and detailed armored suit with a tattered green hooded cloak, standing on a balcony of his castle in Latveria, stormy sky with lightning in the background, dramatic lighting, highly detailed, comic book style realism.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372515983",
+          "role": "user",
+          "text": "Hulk",
+          "timestamp": "2026-12-04T08:21:55.983Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372515985",
+          "role": "assistant",
+          "text": "And here comes the Hulk! I captured him in the middle of a city, showing off that incredible power and the chaos he brings wherever he goes. How's that one?",
+          "timestamp": "2026-12-04T08:21:55.984Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "The Hulk",
+            "prompt": "Full body cinematic shot of the Hulk, showing his immense muscular physique, glowing green skin, and angry expression, amidst a chaotic urban environment with debris and dust flying around, dramatic lighting emphasizing muscle definition, hyper-realistic style.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372527490",
+          "role": "user",
+          "text": "Thor",
+          "timestamp": "2026-12-04T08:22:07.490Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372527492",
+          "role": "assistant",
+          "text": "And for the God of Thunder himself! I've put Thor right in the middle of a massive storm, hammer crackling with lightning and ready for battle. What do you think of this look?",
+          "timestamp": "2026-12-04T08:22:07.491Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Thor, God of Thunder",
+            "prompt": "A cinematic, powerful depiction of Thor, the God of Thunder, standing on a stormy alien battlefield. He is holding his glowing enchanted hammer, Mjolnir, which crackles with vibrant blue and white lightning. He wears intricate, battle-worn Asgardian armor and a flowing red cape that whips in the fierce wind. His expression is intense and determined, with a backdrop of dark, swirling storm clouds illuminated by flashes of lightning.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372540758",
+          "role": "user",
+          "text": "Dr strange",
+          "timestamp": "2026-12-04T08:22:20.758Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372540759",
+          "role": "assistant",
+          "text": "And here's the Sorcerer Supreme, Doctor Strange! I've captured him floating in his mystical library, conjuring those amazing orange energy mandalas. How do you like this one?",
+          "timestamp": "2026-12-04T08:22:20.758Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Doctor Strange, Sorcerer Supreme",
+            "prompt": "A cinematic, detailed depiction of Doctor Strange floating in a mystical, ethereal library. He wears his iconic blue tunic, the Cloak of Levitation is draped around his shoulders, and the Eye of Agamotto hangs glowing on his chest. His hands are raised in complex magical gestures, weaving intricate, glowing orange mandalas of energy around him. His face displays deep concentration and wisdom, with a backdrop of floating ancient books and swirling cosmic portals.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372555236",
+          "role": "user",
+          "text": "Modi",
+          "timestamp": "2026-12-04T08:22:35.236Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372555237",
+          "role": "assistant",
+          "text": "And here is a dignified and warm portrait of Prime Minister Narendra Modi, capturing that positive and serene energy. How does this one look to you?",
+          "timestamp": "2026-12-04T08:22:35.236Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Narendra Modi Portrait",
+            "prompt": "A dignified and realistic portrait of Narendra Modi, smiling warmly. He is wearing his signature crisp kurta paired with a colorful Nehru jacket. The setting is a serene, sunlit garden with soft, blurred greenery in the background, creating a respectful and positive atmosphere.",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372574818",
+          "role": "user",
+          "text": "I need modi original img",
+          "timestamp": "2026-12-04T08:22:54.818Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372574819",
+          "role": "assistant",
+          "text": "Honestly, I can only create artistic illustrations, so I don't have access to real photographs of Prime Minister Modi. If you need authentic pictures, the best place to check would be official news websites or his official social media pages. Is there anything else I can help you illustrate?",
+          "timestamp": "2026-12-04T08:22:54.818Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372597560",
+          "role": "user",
+          "text": "Ok ram",
+          "timestamp": "2026-12-04T08:23:17.560Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372597561",
+          "role": "assistant",
+          "text": "",
+          "timestamp": "2026-12-04T08:23:17.560Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Lord Ram Illustration",
+            "prompt": "A majestic and serene artistic illustration of Lord Ram. He has a calm and divine expression, with gentle eyes. He is holding his legendary bow, the Kodanda, in one hand. He is adorned in rich, royal ancient Indian attire with intricate golden jewelry and a magnificent crown on his head. The background is a soft, ethereal golden glow with subtle hints of sacred lotus flowers and a divine aura surrounding him.",
+            "status": "generating"
+          }
+        },
+        {
+          "id": "msg_1796372736139",
+          "role": "user",
+          "text": "Make it fast",
+          "timestamp": "2026-12-04T08:25:36.139Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372736140",
+          "role": "assistant",
+          "text": "You got it! But, just to make sure I'm on the right track, what exactly are we trying to speed up here? Let me know so we can get right to it!",
+          "timestamp": "2026-12-04T08:25:36.139Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372816758",
+          "role": "user",
+          "text": "Create a visualizer for binary search",
+          "timestamp": "2026-12-04T08:26:56.758Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372816759",
+          "role": "assistant",
+          "text": "Oh, I love binary search! It's such an efficient way to find an item in a sorted list. Think of it like looking up a word in a dictionary; you open it in the middle, and depending on whether your word is before or after, you discard the half you don't need and repeat. I've set up a visualizer to show you exactly how those pointers move step-by-step.",
+          "timestamp": "2026-12-04T08:26:56.758Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "visualizer",
+            "title": "Binary Search Visualizer",
+            "visualizer": {
+              "mode": "array",
+              "title": "Binary Search Visualizer",
+              "algorithmId": "binary_search",
+              "inputLabel": "Target Value",
+              "defaultInput": "13",
+              "frames": [
+                {
+                  "step": 1,
+                  "description": "Initialize search. Low is at index 0 (1), High is at index 9 (19).",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 0,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 1,
+                  "explanation": "Step 1"
+                },
+                {
+                  "step": 2,
+                  "description": "Calculate Mid: (0 + 9) / 2 = 4. Value at Mid is 9. Since 13 > 9, search the right half.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 0,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 4,
+                      "label": "Mid"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 2,
+                  "explanation": "Step 2"
+                },
+                {
+                  "step": 3,
+                  "description": "Update Low to Mid + 1 (index 5). New range is index 5 to 9.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 3,
+                  "explanation": "Step 3"
+                },
+                {
+                  "step": 4,
+                  "description": "Calculate Mid: (5 + 9) / 2 = 7. Value at Mid is 15. Since 13 < 15, search the left half.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 7,
+                      "label": "Mid"
+                    },
+                    {
+                      "index": 9,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 4,
+                  "explanation": "Step 4"
+                },
+                {
+                  "step": 5,
+                  "description": "Update High to Mid - 1 (index 6). New range is index 5 to 6.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 6,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 5,
+                  "explanation": "Step 5"
+                },
+                {
+                  "step": 6,
+                  "description": "Calculate Mid: (5 + 6) / 2 = 5. Value at Mid is 11. Since 13 > 11, search the right half.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 5,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 5,
+                      "label": "Mid"
+                    },
+                    {
+                      "index": 6,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 6,
+                  "explanation": "Step 6"
+                },
+                {
+                  "step": 7,
+                  "description": "Update Low to Mid + 1 (index 6). New range is index 6 to 6.",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 6,
+                      "label": "Low"
+                    },
+                    {
+                      "index": 6,
+                      "label": "High"
+                    }
+                  ],
+                  "stepIndex": 7,
+                  "explanation": "Step 7"
+                },
+                {
+                  "step": 8,
+                  "description": "Calculate Mid: (6 + 6) / 2 = 6. Value at Mid is 13. Match found!",
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    7,
+                    9,
+                    11,
+                    13,
+                    15,
+                    17,
+                    19
+                  ],
+                  "pointers": [
+                    {
+                      "index": 6,
+                      "label": "Low/Mid/High"
+                    }
+                  ],
+                  "stepIndex": 8,
+                  "explanation": "Step 8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "msg_1796372850090",
+          "role": "user",
+          "text": "Generate an apple",
+          "timestamp": "2026-12-04T08:27:30.090Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372850091",
+          "role": "assistant",
+          "text": "I've created a beautiful, crisp red apple for you! It looks so fresh and shiny, sitting on a rustic wood surface. Isn't it wonderful how art can capture such simple details?",
+          "timestamp": "2026-12-04T08:27:30.090Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "A Crisp Red Apple",
+            "prompt": "A vibrant, crisp, red apple with a shiny skin and a green leaf attached to its brown stem, resting on a rustic wooden surface with soft, warm lighting.",
+            "imageUrl": "/api/images/hist_435b97756a14a2ff.jpg",
+            "status": "completed"
+          }
+        },
+        {
+          "id": "msg_1796372869344",
+          "role": "user",
+          "text": "Generate ram image",
+          "timestamp": "2026-12-04T08:27:49.344Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_img_1796372869344",
+          "role": "assistant",
+          "text": "Here is the image I created for you! How does it look?",
+          "timestamp": "2026-12-04T08:27:49.344Z",
+          "visualContent": {
+            "type": "image",
+            "title": "Ram",
+            "prompt": "ram",
+            "imageUrl": "/api/images/hist_2f8ea4865d8dcfb8.jpg",
+            "status": "completed"
+          },
+          "isStreaming": false
+        },
+        {
+          "id": "msg_1796372902729",
+          "role": "user",
+          "text": "I said shree ram",
+          "timestamp": "2026-12-04T08:28:22.729Z",
+          "isStreaming": false
+        },
+        {
+          "id": "msg_res_1796372902730",
+          "role": "assistant",
+          "text": "Got it, my apologies for that! Here is a serene and majestic depiction of Shree Ram as I've created for you. How does this one feel?",
+          "timestamp": "2026-12-04T08:28:22.729Z",
+          "isStreaming": false,
+          "visualContent": {
+            "type": "image",
+            "title": "Shree Ram",
+            "prompt": "A serene and majestic depiction of Lord Shree Ram, standing with a divine aura and a gentle, compassionate smile. He is holding a golden bow in one hand and an arrow in the other. He is adorned in elegant traditional royal attire with subtle jewelry, standing against a backdrop of soft, divine light and a calm, picturesque landscape. The style is respectful, classical Indian art, with vibrant yet harmonious colors.",
+            "imageUrl": "/api/images/hist_3b595e3de1d9af97.jpg",
+            "status": "completed"
+          }
+        }
+      ]
+    }
+  ]
+}

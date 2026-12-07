@@ -1,0 +1,56 @@
+[
+  {
+    "id": "mst_1",
+    "userId": "user_abhishek",
+    "subject": "DSA",
+    "topic": "Tree Traversal",
+    "mistakeDescription": "Inorder vs Preorder confusion during recursive visits",
+    "date": "2026-12-04T11:19:24.343Z",
+    "revised": false
+  },
+  {
+    "id": "mst_2",
+    "userId": "user_abhishek",
+    "subject": "DSA",
+    "topic": "Graphs",
+    "mistakeDescription": "BFS time complexity mistaken as O(V*E) instead of O(V + E)",
+    "date": "2026-12-03T11:19:24.343Z",
+    "revised": false
+  },
+  {
+    "id": "mst_3",
+    "userId": "user_abhishek",
+    "subject": "DSA",
+    "topic": "Dynamic Programming",
+    "mistakeDescription": "Difficulty identifying DP state parameters for 0/1 Knapsack",
+    "date": "2026-12-02T11:19:24.343Z",
+    "revised": false
+  },
+  {
+    "userId": "__verify_tmp_user__",
+    "subject": "Turing Machines",
+    "topic": "Halting",
+    "mistakeDescription": "Missed quiz question: Sample test question",
+    "revised": false,
+    "id": "mst_1796469564367",
+    "date": "2026-12-05T11:19:24.367Z"
+  },
+  {
+    "userId": "__verify_tmp_user__",
+    "subject": "Turing Machines",
+    "topic": "Halting",
+    "mistakeDescription": "Missed quiz question: Sample test question",
+    "revised": false,
+    "id": "mst_1796469588955",
+    "date": "2026-12-05T11:19:48.955Z"
+  },
+  {
+    "userId": "__verify_tmp_user_1796469599871",
+    "subject": "Turing Machines",
+    "topic": "Halting",
+    "mistakeDescription": "Missed quiz question: Sample test question",
+    "revised": false,
+    "id": "mst_1796469599874",
+    "date": "2026-12-05T11:19:59.874Z"
+  }
+]
