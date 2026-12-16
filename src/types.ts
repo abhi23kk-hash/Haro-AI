@@ -236,8 +236,159 @@ export interface ClarificationData {
   allowCustomInput?: boolean;
 }
 
+export interface WeatherForecastDay {
+  date: string;
+  dayLabel: string;
+  weatherCode: number;
+  condition: string;
+  tempMaxC: number;
+  tempMinC: number;
+}
+
+export interface WeatherWidgetData {
+  locationName: string;
+  region?: string;
+  country?: string;
+  timezone?: string;
+  observedAt: string;
+  tempC: number;
+  feelsLikeC: number;
+  humidity: number;
+  windKmh: number;
+  weatherCode: number;
+  condition: string;
+  daily: WeatherForecastDay[];
+  sourceName: string;
+  sourceUrl: string;
+}
+
+export interface CricketMatchItem {
+  id: string;
+  title: string;
+  status: 'live' | 'result' | 'upcoming';
+  statusText: string;
+  teams: Array<{ name: string; score?: string }>;
+  series?: string;
+  link?: string;
+}
+
+export interface CricketWidgetData {
+  title: string;
+  updatedAt: string;
+  focusQuery?: string;
+  matches: CricketMatchItem[];
+  sourceName: string;
+  sourceUrl: string;
+}
+
+export interface MarketQuoteItem {
+  symbol: string;
+  displayName: string;
+  exchange?: string;
+  currency: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  previousClose?: number;
+  dayHigh?: number;
+  dayLow?: number;
+  marketState?: string;
+  series: number[];
+  labels?: string[];
+  sourceUrl?: string;
+}
+
+export interface MarketWidgetData {
+  title: string;
+  updatedAt: string;
+  quotes: MarketQuoteItem[];
+  usdToInr?: number;
+  sourceName: string;
+  sourceUrl: string;
+}
+
+export type ExamQuestionFormat = 'mcq' | 'written' | 'algorithm' | 'pseudocode' | 'code';
+
+export interface ExamCountsConfig {
+  mcq: number;
+  written: number;
+  algorithm: number;
+  pseudocode: number;
+  code: number;
+}
+
+export interface ExamQuestionMetadata {
+  examOrSource: string;
+  year: string;
+  scheme: string;
+  marks: number;
+  timesAppeared: string;
+  provenanceType: 'verified_web' | 'estimated_high_yield';
+  sourceTitle?: string;
+  sourceUrl?: string;
+}
+
+export interface ExamQuestionItem {
+  id: string;
+  format: ExamQuestionFormat;
+  question: string;
+  conceptTag?: string;
+  difficulty?: 'medium' | 'hard';
+  metadata: ExamQuestionMetadata;
+  options?: string[];
+  correctIndex?: number;
+  language?: string;
+  constraints?: string;
+  sampleInput?: string;
+  sampleOutput?: string;
+  starterCode?: string;
+  markingPoints?: string[];
+  modelAnswer: string;
+  explanation?: string;
+}
+
+export interface ExamAttemptRecord {
+  attemptId: string;
+  attemptedAt: string;
+  scoreAwarded: number;
+  totalMarks: number;
+  answeredCount: number;
+  totalQuestions: number;
+}
+
+export interface SavedExamTest {
+  id: string;
+  userId: string;
+  title: string;
+  topic: string;
+  examFocus: string;
+  createdAt: string;
+  updatedAt: string;
+  counts: ExamCountsConfig;
+  questions: ExamQuestionItem[];
+  searchSources?: SourceSummaryItem[];
+  attempts: ExamAttemptRecord[];
+}
+
+export interface ExamSetupConfig {
+  topic: string;
+  examFocus: string;
+  counts: ExamCountsConfig;
+  originalPrompt?: string;
+}
+
+export interface ExamValidationResult {
+  scoreAwarded: number;
+  maxMarks: number;
+  verdict: 'correct' | 'partial' | 'needs_work';
+  strengths: string[];
+  missingPoints: string[];
+  feedback: string;
+  executionOutput?: string;
+}
+
 export interface VisualContentData {
-  type: 'code' | 'link' | 'command' | 'table' | 'steps' | 'list' | 'image' | 'preview' | 'math' | 'diagram' | 'visualizer' | 'quiz' | 'sources' | 'clarification';
+  type: 'code' | 'link' | 'command' | 'table' | 'steps' | 'list' | 'image' | 'preview' | 'math' | 'diagram' | 'visualizer' | 'quiz' | 'sources' | 'clarification' | 'weather' | 'cricket' | 'market' | 'exam_setup' | 'exam_test';
   title?: string;
   code?: string;
   diagramCode?: string;
@@ -245,6 +396,11 @@ export interface VisualContentData {
   quiz?: QuizDeckData;
   sourcesSummary?: SourceSummaryItem[];
   clarification?: ClarificationData;
+  weatherData?: WeatherWidgetData;
+  cricketData?: CricketWidgetData;
+  marketData?: MarketWidgetData;
+  examSetup?: ExamSetupConfig;
+  examTest?: SavedExamTest;
   editedFromTitle?: string;
   language?: string;
   url?: string;
@@ -372,7 +528,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   voiceName: 'Charon',
   handsFree: true,
   interruptibility: true,
-  wakeWordEnabled: false,
+  wakeWordEnabled: true,
   memoryEnabled: true,
   webSearchEnabled: true,
   languageMode: 'auto',

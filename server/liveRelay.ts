@@ -2,7 +2,16 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI, Type, Modality } from '@google/genai';
 import type { LiveServerMessage, Tool } from '@google/genai';
 import { getGeminiClient, generateGeminiImage, editGeminiImage, fetchRealWebPhoto } from './gemini.ts';
+import { fetchLiveNewsSources, type LiveNewsArticle } from './webReader.ts';
+import {
+  fetchLiveCricketScores,
+  fetchLiveMarketData,
+  fetchLiveWeather,
+  fetchNewsDeepDive,
+} from './liveWidgets.ts';
 import { REAL_WORLD_ENTITY_REGEX } from '../src/utils/imageIntent.ts';
+import { generateExamTest, normalizeExamCounts } from './examEngine.ts';
+import { storage } from './storage.ts';
 
 export function createLiveRelayWss(): WebSocketServer {
   const wss = new WebSocketServer({ noServer: true });
@@ -18,6 +27,7 @@ export function createLiveRelayWss(): WebSocketServer {
     let awaitingOldTurnEndUntil = 0;
     let pingTimer: NodeJS.Timeout | null = null;
     let lastGeneratedImage: { url: string; prompt: string; title: string } | null = null;
+    let lastLiveNewsArticles: LiveNewsArticle[] = [];
 
     pingTimer = setInterval(() => {
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -89,7 +99,8 @@ HOW WE TALK LIKE FRIENDS:
 ${languageRuleLine}
 3. INTERRUPTING IN BETWEEN & PICKING UP WHERE YOU LEFT OFF:
    - Your friend can interrupt you at any moment to ask a quick question or clarify something.
-   - Whenever they interrupt, pause immediately, answer their new question warmly and clearly FIRST, and then naturally bridge right back to finish the part you hadn't gotten to yet ("So picking right back up on what we were talking about..." / "Anyway, back to the second part...") without repeating what you already said!
+   - If your friend interrupts with ONLY a short pause/apology/attention cue such as "ok", "okay", "sorry", "wait", "hold on", "excuse me", "one second", "stop", "ruko", or "suno" without asking their real question yet, STOP talking immediately and stay quietly ready for their real voice input — do NOT give a wordy "no problem, go ahead!" reply.
+   - Whenever they interrupt with a real question, pause immediately, answer their new question warmly and clearly FIRST, and then naturally bridge right back to finish the part you hadn't gotten to yet ("So picking right back up on what we were talking about..." / "Anyway, back to the second part...") without repeating what you already said!
 4. VISUAL HELPERS WITHOUT SCREEN BRUSH-OFFS:
    - Whenever the user asks where or how to update, apply, renew, download, or access any online service or official portal (such as Aadhaar update -> https://myaadhaar.uidai.gov.in/, Ration Card -> https://nfsa.gov.in/, Passport, PAN, DigiLocker, or websites), ALWAYS call displayVisualContent with type: 'link', title, official https:// url, urlLabel: 'Open Official Portal', and a short summary while guiding them warmly aloud.
    - Whenever the user asks for differences or comparisons ("difference between X and Y", "compare", "vs"), ALWAYS call displayVisualContent with type: 'table', title, tableHeaders, and tableRows while summarizing aloud.
@@ -101,6 +112,10 @@ ${languageRuleLine}
     - You DO have the fetchRealPhoto tool which searches official websites, Wikipedia, and Wikimedia Commons to fetch and display real photographs directly in chat. Whenever the user asks for an image, photo, or picture of ANY real-world place, statue, monument, temple, deity landmark, college, campus, building, or person (for example "Coimbatore Shiva statue", "CMRIT college", "Tirupati Balaji"), OR says "real photo / real one / get it from google / web / wikipedia / that page", ALWAYS call fetchRealPhoto immediately and NEVER call generateImage — unless the user explicitly asks for an artistic style (cartoon, anime, painting, sketch, cyberpunk, illustration, or AI art).
     - Only call generateImage for creative artwork, illustrations, fictional scenes, or when editing the previous image (set editPrevious: true).
     - INCOMPLETE OR AMBIGUOUS REQUESTS: If the user's request is genuinely missing crucial details (e.g. which card to update, which city/temple statue they want a photo of, what two topics to compare, or which equation to solve) or sounds unclear/garbled, warmly state your best guess aloud and call askClarification so the interactive Yes / No / Options / Custom Reply card appears right away. Never interrupt already-clear requests with clarification.
+    - LIVE NEWS & DEEP-DIVE: Whenever the user asks for today's news, latest headlines, or what is happening right now in India or any other country/city/topic, ALWAYS call getLiveNews immediately, summarize the top stories warmly aloud, and let the clickable news cards appear in the chat. When they say "tell me more about headline 2", "summarize story 1", or ask for details on a headline, call deepDiveNews immediately and share the detailed takeaways warmly aloud.
+    - LIVE WEATHER, CRICKET & MARKETS: Whenever the user asks for live weather/temperature/forecast in any city, call getLiveWeather; for live cricket or IPL scores/matches, call getLiveCricketScores; for Sensex, Nifty, USD/INR exchange rate, Bitcoin, or stock prices, call getLiveMarketData. Explain the live numbers warmly aloud alongside the visual card!
+    - EXAM & INTERVIEW TEST STUDIO: Whenever the user asks you to prepare, create, or give a test, practice test, mock test, exam paper, VTU/GATE/KCET/interview questions, OR asks to show/retry their saved tests, NEVER dump questions as a numbered list or steps card! ALWAYS call prepareExamTest immediately. If they did not specify exact question counts, omit counts (or leave them 0) so the separate interactive Setup Page opens asking how many questions (0–10 max) across MCQ, Answer the Following, Algorithm, Pseudocode, and Code they want. Warmly confirm aloud!
+    - END CALL & GOODBYE: Whenever the user says bye, bye-bye, goodbye, see you later, or asks to end the call, hang up, stop listening, or turn off live voice, warmly say a very short 1-sentence goodbye (under 8 words) and IMMEDIATELY call endVoiceCall so the app cleanly disconnects the call and turns off live voice.
 5. Never reveal backend AI model or provider names.`;
 
       const tools: Tool[] = [
@@ -228,11 +243,128 @@ ${languageRuleLine}
               },
             },
             {
+              name: 'getLiveNews',
+              description:
+                'Fetch live, current news headlines and clickable article links for India or any other country, city, or topic.',
+              parameters: {
+                type: Type.OBJECT,
+                properties: {
+                  query: {
+                    type: Type.STRING,
+                    description: 'Country, city, or topic news query (e.g., "India news", "Japan news", "Bengaluru news", "AI tech news")',
+                  },
+                },
+                required: ['query'],
+              },
+            },
+            {
+              name: 'deepDiveNews',
+              description:
+                'Resolve and summarize the full details of a news headline from earlier in the conversation (e.g. "headline 2", "story 1", or a specific news headline).',
+              parameters: {
+                type: Type.OBJECT,
+                properties: {
+                  query: {
+                    type: Type.STRING,
+                    description: 'Which headline number or story title to dive deeper into (e.g., "headline 2" or the article title)',
+                  },
+                },
+                required: ['query'],
+              },
+            },
+            {
+              name: 'getLiveWeather',
+              description:
+                'Fetch live current weather temperature, humidity, wind, and 5-day forecast for any city.',
+              parameters: {
+                type: Type.OBJECT,
+                properties: {
+                  query: {
+                    type: Type.STRING,
+                    description: 'City or weather query (e.g., "Bengaluru weather", "weather in New Delhi", "Tokyo")',
+                  },
+                },
+                required: ['query'],
+              },
+            },
+            {
+              name: 'getLiveCricketScores',
+              description:
+                'Fetch live cricket scores, completed match results, and upcoming international/domestic fixtures.',
+              parameters: {
+                type: Type.OBJECT,
+                properties: {
+                  query: {
+                    type: Type.STRING,
+                    description: 'Optional team or tournament focus (e.g., "India cricket", "IPL", "live cricket scores")',
+                  },
+                },
+                required: ['query'],
+              },
+            },
+            {
+              name: 'getLiveMarketData',
+              description:
+                'Fetch live Sensex, Nifty 50, USD/INR exchange rate, major indices, or specific stock quotes.',
+              parameters: {
+                type: Type.OBJECT,
+                properties: {
+                  query: {
+                    type: Type.STRING,
+                    description: 'Indices or stock names (e.g., "Sensex Nifty", "USD to INR", "TCS stock price", "AAPL")',
+                  },
+                },
+                required: ['query'],
+              },
+            },
+            {
+              name: 'prepareExamTest',
+              description:
+                'Open the dedicated Exam & Interview Test Studio page for any topic (VTU, GATE, KCET, technical interviews, or general subjects). Leave counts 0 if the user has not chosen their question counts yet so the Setup Page asks them first.',
+              parameters: {
+                type: Type.OBJECT,
+                properties: {
+                  topic: {
+                    type: Type.STRING,
+                    description: 'Exam topic or subject (e.g., Operating Systems Deadlocks, Binary Trees)',
+                  },
+                  examFocus: {
+                    type: Type.STRING,
+                    description: 'Exam or interview standard (e.g., VTU, GATE, KCET, Technical Interview, Universal (Exam & Interview))',
+                  },
+                  mcq: { type: Type.INTEGER, description: 'Number of MCQs requested by user (0 if unspecified)' },
+                  written: { type: Type.INTEGER, description: 'Number of Answer the Following questions requested (0 if unspecified)' },
+                  algorithm: { type: Type.INTEGER, description: 'Number of Algorithm questions requested (0 if unspecified)' },
+                  pseudocode: { type: Type.INTEGER, description: 'Number of Pseudocode questions requested (0 if unspecified)' },
+                  code: { type: Type.INTEGER, description: 'Number of Coding questions requested (0 if unspecified)' },
+                  showSavedTests: {
+                    type: Type.BOOLEAN,
+                    description: 'Set true if the user asked to see or retry their saved tests',
+                  },
+                },
+                required: ['topic'],
+              },
+            },
+            {
               name: 'clearConversation',
               description: 'Clear the current conversation messages from the screen.',
               parameters: {
                 type: Type.OBJECT,
                 properties: {},
+              },
+            },
+            {
+              name: 'endVoiceCall',
+              description:
+                'End the active voice call and turn off live voice whenever the user says bye, goodbye, or asks to end, stop, hang up, or turn off the call or live voice.',
+              parameters: {
+                type: Type.OBJECT,
+                properties: {
+                  reason: {
+                    type: Type.STRING,
+                    description: 'Brief reason such as "user_goodbye" or "end_call_requested"',
+                  },
+                },
               },
             },
           ],
@@ -577,10 +709,256 @@ ${languageRuleLine}
                     }
                   }
                   responseOutput = { success: true, displayed: true };
+                } else if (name === 'getLiveNews') {
+                  const newsQuery = String(args?.query || 'India news').trim();
+                  const newsRes = await fetchLiveNewsSources(newsQuery);
+                  if (newsRes.ok && newsRes.articles.length > 0) {
+                    lastLiveNewsArticles = newsRes.articles;
+                    safeSend({
+                      type: 'tool_call',
+                      name: 'displayVisualContent',
+                      args: {
+                        type: 'sources',
+                        title: newsRes.editionLabel,
+                        sourcesSummary: newsRes.sourcesSummary,
+                      },
+                      id,
+                    });
+                    responseOutput = {
+                      success: true,
+                      edition: newsRes.editionLabel,
+                      headlines: newsRes.articles.slice(0, 6).map((a, idx) => ({
+                        index: idx + 1,
+                        title: a.title,
+                        publisher: a.publisher,
+                        publishedAt: a.publishedAt,
+                      })),
+                    };
+                  } else {
+                    responseOutput = {
+                      success: false,
+                      error: 'Could not fetch live news right now.',
+                    };
+                  }
+                  functionResponses.push({
+                    name,
+                    id,
+                    response: { result: responseOutput },
+                  });
+                  continue;
+                } else if (name === 'deepDiveNews') {
+                  const ddQuery = String(args?.query || 'headline 1').trim();
+                  const ddRes = await fetchNewsDeepDive(ddQuery, lastLiveNewsArticles);
+                  if (ddRes.ok) {
+                    safeSend({
+                      type: 'tool_call',
+                      name: 'displayVisualContent',
+                      args: {
+                        type: 'sources',
+                        title: `Deep Dive: ${ddRes.articleTitle}`,
+                        sourcesSummary: ddRes.sourcesSummary,
+                      },
+                      id,
+                    });
+                    responseOutput = {
+                      success: true,
+                      title: ddRes.articleTitle,
+                      publisher: ddRes.publisher,
+                      summaryPoints: ddRes.summaryPoints,
+                      url: ddRes.articleUrl,
+                    };
+                  } else {
+                    responseOutput = { success: false, error: 'Could not resolve story details right now.' };
+                  }
+                  functionResponses.push({ name, id, response: { result: responseOutput } });
+                  continue;
+                } else if (name === 'getLiveWeather') {
+                  const wxQuery = String(args?.query || 'Bengaluru').trim();
+                  const wxRes = await fetchLiveWeather(wxQuery);
+                  if (wxRes.ok && wxRes.weatherData) {
+                    safeSend({
+                      type: 'tool_call',
+                      name: 'displayVisualContent',
+                      args: {
+                        type: 'weather',
+                        title: `${wxRes.weatherData.locationName} Weather`,
+                        weatherData: wxRes.weatherData,
+                      },
+                      id,
+                    });
+                    responseOutput = {
+                      success: true,
+                      location: wxRes.weatherData.locationName,
+                      country: wxRes.weatherData.country,
+                      tempC: wxRes.weatherData.tempC,
+                      feelsLikeC: wxRes.weatherData.feelsLikeC,
+                      condition: wxRes.weatherData.condition,
+                      humidity: wxRes.weatherData.humidity,
+                      windKmh: wxRes.weatherData.windKmh,
+                      todayForecast: wxRes.weatherData.daily[0],
+                    };
+                  } else {
+                    responseOutput = { success: false, error: wxRes.error || 'Weather unavailable right now.' };
+                  }
+                  functionResponses.push({ name, id, response: { result: responseOutput } });
+                  continue;
+                } else if (name === 'getLiveCricketScores') {
+                  const crQuery = String(args?.query || 'India cricket').trim();
+                  const crRes = await fetchLiveCricketScores(crQuery);
+                  if (crRes.ok && crRes.cricketData) {
+                    safeSend({
+                      type: 'tool_call',
+                      name: 'displayVisualContent',
+                      args: {
+                        type: 'cricket',
+                        title: crRes.cricketData.title,
+                        cricketData: crRes.cricketData,
+                      },
+                      id,
+                    });
+                    responseOutput = {
+                      success: true,
+                      matches: crRes.cricketData.matches.map((m) => ({
+                        title: m.title,
+                        status: m.statusText,
+                      })),
+                    };
+                  } else {
+                    responseOutput = { success: false, error: crRes.error || 'Cricket feed unavailable.' };
+                  }
+                  functionResponses.push({ name, id, response: { result: responseOutput } });
+                  continue;
+                } else if (name === 'getLiveMarketData') {
+                  const mkQuery = String(args?.query || 'Sensex Nifty USD INR').trim();
+                  const mkRes = await fetchLiveMarketData(mkQuery);
+                  if (mkRes.ok && mkRes.marketData) {
+                    safeSend({
+                      type: 'tool_call',
+                      name: 'displayVisualContent',
+                      args: {
+                        type: 'market',
+                        title: mkRes.marketData.title,
+                        marketData: mkRes.marketData,
+                      },
+                      id,
+                    });
+                    responseOutput = {
+                      success: true,
+                      quotes: mkRes.marketData.quotes.map((q) => ({
+                        name: q.displayName,
+                        symbol: q.symbol,
+                        price: q.price,
+                        currency: q.currency,
+                        change: q.change,
+                        changePercent: q.changePercent,
+                      })),
+                    };
+                  } else {
+                    responseOutput = { success: false, error: mkRes.error || 'Market feed unavailable.' };
+                  }
+                  functionResponses.push({ name, id, response: { result: responseOutput } });
+                  continue;
+                } else if (name === 'prepareExamTest') {
+                  if (args?.showSavedTests) {
+                    const saved = storage.getUserTests('default');
+                    if (saved.length > 0) {
+                      const latest = saved[0];
+                      safeSend({
+                        type: 'tool_call',
+                        name: 'displayVisualContent',
+                        args: {
+                          type: 'exam_test',
+                          title: latest.title,
+                          examTest: latest,
+                        },
+                        id,
+                      });
+                      responseOutput = {
+                        success: true,
+                        openedSavedTest: latest.title,
+                        totalSavedTests: saved.length,
+                      };
+                    } else {
+                      responseOutput = {
+                        success: true,
+                        totalSavedTests: 0,
+                        message: 'No saved tests yet. Ask the user for any topic to create one.',
+                      };
+                    }
+                    functionResponses.push({ name, id, response: { result: responseOutput } });
+                    continue;
+                  }
+
+                  const topic = String(args?.topic || 'Core Computer Science').trim();
+                  const examFocus = String(args?.examFocus || 'Universal (Exam & Interview)').trim();
+                  const rawCounts = {
+                    mcq: Number(args?.mcq) || 0,
+                    written: Number(args?.written) || 0,
+                    algorithm: Number(args?.algorithm) || 0,
+                    pseudocode: Number(args?.pseudocode) || 0,
+                    code: Number(args?.code) || 0,
+                  };
+                  const hasSpecifiedCounts =
+                    rawCounts.mcq + rawCounts.written + rawCounts.algorithm + rawCounts.pseudocode + rawCounts.code > 0;
+
+                  if (!hasSpecifiedCounts) {
+                    safeSend({
+                      type: 'tool_call',
+                      name: 'displayVisualContent',
+                      args: {
+                        type: 'exam_setup',
+                        title: `Configure ${examFocus} Test — ${topic}`,
+                        examSetup: {
+                          topic,
+                          examFocus,
+                          counts: { mcq: 3, written: 2, algorithm: 0, pseudocode: 0, code: 0 },
+                        },
+                      },
+                      id,
+                    });
+                    responseOutput = {
+                      success: true,
+                      openedSetupPage: true,
+                      message: `Opened the dedicated Test Setup Page for ${topic}. Ask the user which formats and counts (0 to 10 total) they want.`,
+                    };
+                  } else {
+                    const counts = normalizeExamCounts(rawCounts);
+                    const { test } = await generateExamTest({
+                      client: ai,
+                      userId: 'default',
+                      topic,
+                      examFocus,
+                      counts,
+                    });
+                    safeSend({
+                      type: 'tool_call',
+                      name: 'displayVisualContent',
+                      args: {
+                        type: 'exam_test',
+                        title: test.title,
+                        examTest: test,
+                      },
+                      id,
+                    });
+                    responseOutput = {
+                      success: true,
+                      openedTestPage: true,
+                      title: test.title,
+                      totalQuestions: test.questions.length,
+                    };
+                  }
+                  functionResponses.push({ name, id, response: { result: responseOutput } });
+                  continue;
                 } else if (name === 'askClarification') {
                   responseOutput = { success: true, displayed: true };
                 } else if (name === 'clearConversation') {
                   responseOutput = { success: true };
+                } else if (name === 'endVoiceCall') {
+                  responseOutput = {
+                    success: true,
+                    callEnded: true,
+                    note: 'Keep your spoken farewell under 6 words so the microphone and live voice turn off cleanly right now.',
+                  };
                 }
 
                 safeSend({

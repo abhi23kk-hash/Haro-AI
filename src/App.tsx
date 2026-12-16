@@ -10,14 +10,18 @@ import {
 import { Header } from './components/common/Header';
 import { TalkingAvatar } from './components/TalkingAvatar';
 import { ConversationHUD } from './components/assistant/ConversationHUD';
+import { ExamStudioPage, type ExamStudioLaunchPayload } from './components/assistant/ExamStudioPage';
 import { PrintStudyNotesView, type PrintExportPayload } from './components/assistant/PrintStudyNotesView';
 import { SessionHistorySidebar } from './components/history/SessionHistorySidebar';
 import { SettingsModal } from './components/settings/SettingsModal';
+import { FeaturesReportModal } from './components/settings/FeaturesReportModal';
 import { DocumentVisionModal } from './components/assistant/DocumentVisionModal';
 import { useVoiceEngine, type SpeechInterruptedInfo } from './hooks/useVoiceEngine';
+import { useWakeWordListener } from './hooks/useWakeWordListener';
 import { getSpokenVoiceOverview } from './utils/speechSanitizer';
 import { extractVisualContentFromText } from './utils/visualContentParser';
 import { normalizeVisualizerSpec } from './utils/universalVisualizerEngine';
+import { detectEndCallIntent, detectInterruptCue } from './utils/voiceCommands';
 import {
   detectImageGenerationIntent,
   detectImageEditIntent,
@@ -59,6 +63,8 @@ import {
   VisualContentData,
   InterruptedSpeechContext,
   VoiceNote,
+  SavedExamTest,
+  ExamSetupConfig,
 } from './types';
 
 const STORAGE_KEYS = {
@@ -68,17 +74,20 @@ const STORAGE_KEYS = {
   SETTINGS: 'aura_user_settings_v1',
 } as const;
 
-const OPENING_HINDI_TAGLINE = 'मेरे भारतवासियों, आज मैं आपसे कुछ कहना चाहता हूँ…';
+const OPENING_HINDI_TAGLINE = 'मेरे प्यारे भारतवासियों! आज मैं आपसे कुछ कहना चाहता हूँ…';
+const OPENING_HINDI_FOLLOWUP =
+  'तो बताइए, आज आप क्या जानना चाहते हैं? मैं आपकी मदद कैसे कर सकता हूँ?';
 
-function getHindiTimeGreeting(hour = new Date().getHours()): string {
-  if (hour >= 5 && hour < 12) return 'सुप्रभात!';
-  if (hour >= 12 && hour < 17) return 'शुभ दोपहर!';
-  if (hour >= 17 && hour < 21) return 'शुभ संध्या!';
-  return 'नमस्कार!';
+function getFullOpeningHindiGreeting(): string {
+  return `नमस्कार! ${OPENING_HINDI_TAGLINE}`;
 }
 
-function getFullOpeningHindiGreeting(hour = new Date().getHours()): string {
-  return `${getHindiTimeGreeting(hour)} ${OPENING_HINDI_TAGLINE}`;
+function getFullOpeningHindiChatGreeting(): string {
+  return `${getFullOpeningHindiGreeting()}\n${OPENING_HINDI_FOLLOWUP}`;
+}
+
+function getFullOpeningHindiSpokenGreeting(): string {
+  return `${getFullOpeningHindiGreeting()} ${OPENING_HINDI_FOLLOWUP}`;
 }
 
 function sanitizeMessagesForPersistence(
@@ -278,21 +287,39 @@ export default function App() {
   });
   const [settings, setSettings] = useState<UserSettings>(() => {
     const saved = safeReadJson<Partial<UserSettings> | null>(STORAGE_KEYS.SETTINGS, null);
+    let wakeWordEnabled = saved?.wakeWordEnabled ?? DEFAULT_USER_SETTINGS.wakeWordEnabled;
+    if (typeof window !== 'undefined') {
+      try {
+        if (!window.localStorage.getItem('aura_wakeword_default_v1')) {
+          wakeWordEnabled = true;
+          window.localStorage.setItem('aura_wakeword_default_v1', '1');
+        }
+      } catch {
+        // Ignore storage error
+      }
+    }
     return {
       ...DEFAULT_USER_SETTINGS,
       ...(saved || {}),
+      wakeWordEnabled,
       voiceName: saved?.voiceName || AVATAR_PRESETS[0].voiceName,
     };
   });
   const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [featuresReportOpen, setFeaturesReportOpen] = useState(false);
   const [visionModalOpen, setVisionModalOpen] = useState(false);
   const [historySidebarOpen, setHistorySidebarOpen] = useState(false);
-  const [historySidebarTab, setHistorySidebarTab] = useState<'sessions' | 'notes'>('sessions');
+  const [historySidebarTab, setHistorySidebarTab] = useState<'sessions' | 'notes' | 'tests'>('sessions');
+  const [savedTests, setSavedTests] = useState<SavedExamTest[]>([]);
+  const [examStudioLaunch, setExamStudioLaunch] = useState<ExamStudioLaunchPayload>({
+    open: false,
+    view: 'library',
+  });
   const [printPayload, setPrintPayload] = useState<PrintExportPayload | null>(null);
 
-  // Hydrate persistent sessions and active session messages immediately on reload
+  // Always start in a fresh new chat on entry while keeping past sessions available in History
   const initialHydrationRef = useRef<{
     sessions: ConversationSession[];
     activeSessionId: string;
@@ -305,20 +332,16 @@ export default function App() {
         ...s,
         messages: normalizeRestoredMessages(s.messages),
       }));
-    let storedActiveId = '';
+    const freshSessionId = `conv_${Date.now()}`;
     try {
-      storedActiveId = window.localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION_ID) || '';
+      window.localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION_ID, freshSessionId);
     } catch {
-      storedActiveId = '';
+      // Ignore storage error
     }
-    const matched = storedActiveId
-      ? storedSessions.find((s) => s.id === storedActiveId)
-      : storedSessions[0];
-    const resolvedActiveId = matched ? matched.id : storedActiveId || `conv_${Date.now()}`;
     initialHydrationRef.current = {
       sessions: storedSessions,
-      activeSessionId: resolvedActiveId,
-      initialMessages: matched ? matched.messages : [],
+      activeSessionId: freshSessionId,
+      initialMessages: [],
     };
   }
 
@@ -341,7 +364,7 @@ export default function App() {
   const hasGreetedRef = useRef(false);
   const hasUserActedRef = useRef(false);
   const openingTaglineSpokenRef = useRef(false);
-  const openingSpeechRef = useRef<string>(getFullOpeningHindiGreeting());
+  const openingSpeechRef = useRef<string>(getFullOpeningHindiSpokenGreeting());
   const gestureListenerCleanupRef = useRef<(() => void) | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFirstPersistEffectRef = useRef(true);
@@ -361,11 +384,22 @@ export default function App() {
         imageUrl?: string;
         diagramCode?: string;
       },
-      options?: { skipClarification?: boolean; displayText?: string }
+      options?: { skipClarification?: boolean; displayText?: string; fromVoice?: boolean }
     ) => Promise<void>
   >(async () => {});
   const liveAssistantMsgIdRef = useRef<string | null>(null);
   const liveTurnAccumulatedTextRef = useRef<string>('');
+  const stopListeningRef = useRef<(options?: { force?: boolean; silent?: boolean }) => void>(() => {});
+  const liveAudioPlayingRef = useRef<boolean>(false);
+  const lastVoiceInterruptedAtRef = useRef<number>(0);
+  const [wakeCooldownUntilMs, setWakeCooldownUntilMs] = useState<number>(0);
+  const pendingEndCallRef = useRef<{
+    reason: 'command' | 'farewell' | 'tool';
+    sawAudioPlaying: boolean;
+    sawTurnComplete: boolean;
+    settleTimer: ReturnType<typeof setTimeout> | null;
+    maxTimer: ReturnType<typeof setTimeout> | null;
+  } | null>(null);
   const [activeVisionSession, setActiveVisionSession] = useState<ActiveVisionSession | null>(null);
   const [visionError, setVisionError] = useState<string | null>(null);
   const visionVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -389,13 +423,65 @@ export default function App() {
       .catch(() => setIsDemoMode(true));
   }, []);
 
+  const clearPendingEndCall = useCallback(() => {
+    const pending = pendingEndCallRef.current;
+    if (!pending) return;
+    if (pending.settleTimer) clearTimeout(pending.settleTimer);
+    if (pending.maxTimer) clearTimeout(pending.maxTimer);
+    pendingEndCallRef.current = null;
+  }, []);
+
+  const finalizeAutoEndCall = useCallback(() => {
+    clearPendingEndCall();
+    setWakeCooldownUntilMs(Date.now() + 2800);
+    if (inFlightAbortRef.current) {
+      inFlightAbortRef.current.abort();
+      inFlightAbortRef.current = null;
+    }
+    stopListeningRef.current({ force: true });
+  }, [clearPendingEndCall]);
+
+  const armAutoEndCall = useCallback(
+    (reason: 'command' | 'farewell' | 'tool') => {
+      const existing = pendingEndCallRef.current;
+      if (existing) {
+        if (reason === 'tool') existing.reason = 'tool';
+        return;
+      }
+      const entry = {
+        reason,
+        sawAudioPlaying: liveAudioPlayingRef.current,
+        sawTurnComplete: false,
+        settleTimer: null as ReturnType<typeof setTimeout> | null,
+        maxTimer: null as ReturnType<typeof setTimeout> | null,
+      };
+      if (!liveAudioPlayingRef.current) {
+        entry.settleTimer = setTimeout(
+          () => {
+            if (!liveAudioPlayingRef.current) {
+              finalizeAutoEndCall();
+            }
+          },
+          reason === 'command' ? 1600 : 2400
+        );
+      }
+      entry.maxTimer = setTimeout(() => {
+        finalizeAutoEndCall();
+      }, 5500);
+      pendingEndCallRef.current = entry;
+    },
+    [finalizeAutoEndCall]
+  );
+
   const handleUserSpeechFinal = useCallback((transcript: string) => {
     const clean = (transcript || '').trim();
     if (!clean) return;
-    void handleProcessUserMessageRef.current(clean);
+    void handleProcessUserMessageRef.current(clean, undefined, undefined, { fromVoice: true });
   }, []);
 
   const handleUserInterrupted = useCallback(() => {
+    clearPendingEndCall();
+    lastVoiceInterruptedAtRef.current = Date.now();
     if (inFlightAbortRef.current) {
       inFlightAbortRef.current.abort();
       inFlightAbortRef.current = null;
@@ -419,7 +505,7 @@ export default function App() {
     }
     liveTurnAccumulatedTextRef.current = '';
     liveAssistantMsgIdRef.current = null;
-  }, []);
+  }, [clearPendingEndCall]);
 
   const handleSpeechInterrupted = useCallback((info: SpeechInterruptedInfo) => {
     if (!lastUserQuestionRef.current.trim()) return;
@@ -467,6 +553,12 @@ export default function App() {
         finalAnswer: args.finalAnswer,
         formula: args.formula,
         rawSolution: args.rawSolution,
+        sourcesSummary: Array.isArray(args.sourcesSummary) ? args.sourcesSummary : undefined,
+        weatherData: args.weatherData,
+        cricketData: args.cricketData,
+        marketData: args.marketData,
+        examSetup: args.examSetup,
+        examTest: args.examTest,
       };
       const targetId = liveAssistantMsgIdRef.current;
       const newMsgId = targetId || 'msg_visual_' + Date.now();
@@ -493,6 +585,24 @@ export default function App() {
           },
         ];
       });
+
+      if (visualData.type === 'exam_setup' && visualData.examSetup) {
+        setExamStudioLaunch({
+          open: true,
+          view: 'setup',
+          setup: visualData.examSetup,
+          title: visualData.title,
+          sourceMessageId: newMsgId,
+        });
+      } else if (visualData.type === 'exam_test' && visualData.examTest) {
+        setExamStudioLaunch({
+          open: true,
+          view: 'test',
+          test: visualData.examTest,
+          title: visualData.title,
+          sourceMessageId: newMsgId,
+        });
+      }
     } else if (name === 'generateImage' && args) {
       const visualData: VisualContentData = {
         type: 'image',
@@ -621,28 +731,40 @@ export default function App() {
       } catch {
         // Ignore storage error
       }
+    } else if (name === 'endVoiceCall') {
+      armAutoEndCall('tool');
     }
-  }, []);
+  }, [armAutoEndCall]);
 
-  const handleUserLiveTranscript = useCallback((text: string) => {
-    const clean = (text || '').replace(/<noise>|\[noise\]|\[inaudible\]/gi, '').trim();
-    if (!clean || clean.length < 2 || !/[\p{L}\p{N}]/u.test(clean)) return;
-    hasUserActedRef.current = true;
-    lastUserQuestionRef.current = clean;
-    pausedTopicRef.current = null;
-    setPausedTopic(null);
-    liveTurnAccumulatedTextRef.current = '';
-    liveAssistantMsgIdRef.current = null;
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: 'msg_live_user_' + Date.now(),
-        role: 'user',
-        text: clean,
-        timestamp: new Date().toISOString(),
-      },
-    ]);
-  }, []);
+  const handleUserLiveTranscript = useCallback(
+    (text: string) => {
+      const clean = (text || '').replace(/<noise>|\[noise\]|\[inaudible\]/gi, '').trim();
+      if (!clean || clean.length < 2 || !/[\p{L}\p{N}]/u.test(clean)) return;
+      hasUserActedRef.current = true;
+      lastUserQuestionRef.current = clean;
+      pausedTopicRef.current = null;
+      setPausedTopic(null);
+      liveTurnAccumulatedTextRef.current = '';
+      liveAssistantMsgIdRef.current = null;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: 'msg_live_user_' + Date.now(),
+          role: 'user',
+          text: clean,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+
+      const endIntent = detectEndCallIntent(clean);
+      if (endIntent.isEndCall && endIntent.reason) {
+        armAutoEndCall(endIntent.reason);
+      } else {
+        clearPendingEndCall();
+      }
+    },
+    [armAutoEndCall, clearPendingEndCall]
+  );
 
   const handleAssistantTranscript = useCallback((text: string) => {
     if (!text) return;
@@ -696,12 +818,32 @@ export default function App() {
     });
   }, []);
 
+  const handleLivePlaybackStateChange = useCallback(
+    (isPlaying: boolean) => {
+      liveAudioPlayingRef.current = isPlaying;
+      const pending = pendingEndCallRef.current;
+      if (!pending) return;
+      if (isPlaying) {
+        pending.sawAudioPlaying = true;
+        if (pending.settleTimer) {
+          clearTimeout(pending.settleTimer);
+          pending.settleTimer = null;
+        }
+      } else if (pending.sawTurnComplete || pending.sawAudioPlaying) {
+        if (pending.settleTimer) clearTimeout(pending.settleTimer);
+        pending.settleTimer = setTimeout(() => {
+          if (!liveAudioPlayingRef.current) {
+            finalizeAutoEndCall();
+          }
+        }, 260);
+      }
+    },
+    [finalizeAutoEndCall]
+  );
+
   const handleAssistantTurnComplete = useCallback(() => {
     const targetId = liveAssistantMsgIdRef.current;
-    if (targetId && !liveTurnAccumulatedTextRef.current.trim()) {
-      return;
-    }
-    if (targetId) {
+    if (targetId && liveTurnAccumulatedTextRef.current.trim()) {
       setMessages((prev) =>
         prev.map((m) => {
           if (m.id !== targetId) return m;
@@ -716,10 +858,26 @@ export default function App() {
           };
         })
       );
+      liveTurnAccumulatedTextRef.current = '';
+      liveAssistantMsgIdRef.current = null;
     }
-    liveTurnAccumulatedTextRef.current = '';
-    liveAssistantMsgIdRef.current = null;
-  }, []);
+
+    const pending = pendingEndCallRef.current;
+    if (pending) {
+      pending.sawTurnComplete = true;
+      if (!liveAudioPlayingRef.current) {
+        if (pending.settleTimer) clearTimeout(pending.settleTimer);
+        pending.settleTimer = setTimeout(
+          () => {
+            if (!liveAudioPlayingRef.current) {
+              finalizeAutoEndCall();
+            }
+          },
+          pending.sawAudioPlaying ? 220 : 650
+        );
+      }
+    }
+  }, [finalizeAutoEndCall]);
 
   const voiceEngine = useVoiceEngine({
     settings,
@@ -733,6 +891,7 @@ export default function App() {
     onToolCall: handleToolCall,
     onAssistantTranscript: handleAssistantTranscript,
     onAssistantTurnComplete: handleAssistantTurnComplete,
+    onLivePlaybackStateChange: handleLivePlaybackStateChange,
     isHandsFreeActive: settings.handsFree,
   });
 
@@ -757,6 +916,48 @@ export default function App() {
     isNoiseFilterActive,
     toggleNoiseFilter,
   } = voiceEngine;
+  stopListeningRef.current = stopListening;
+
+  const prevAssistantStateForWakeRef = useRef<AssistantState>(assistantState);
+  useEffect(() => {
+    const prev = prevAssistantStateForWakeRef.current;
+    prevAssistantStateForWakeRef.current = assistantState;
+    if (prev !== 'IDLE' && assistantState === 'IDLE') {
+      const nextCooldown = Date.now() + 1100;
+      setWakeCooldownUntilMs((existing) => (existing > nextCooldown ? existing : nextCooldown));
+    }
+  }, [assistantState]);
+
+  const handleWakeWordDetected = useCallback(
+    async (trailingQuery: string) => {
+      hasUserActedRef.current = true;
+      clearPendingEndCall();
+      setWakeCooldownUntilMs(Date.now() + 2000);
+      await startListening();
+      const cleanTrailing = (trailingQuery || '').trim();
+      if (cleanTrailing) {
+        void handleProcessUserMessageRef.current(cleanTrailing, undefined, undefined, {
+          fromVoice: true,
+        });
+      }
+    },
+    [clearPendingEndCall, startListening]
+  );
+
+  const {
+    isWakeWordSupported,
+    isWakeListening,
+    needsMicActivation: wakeNeedsMicActivation,
+    activateWakeWord,
+  } = useWakeWordListener({
+    enabled: settings.wakeWordEnabled,
+    assistantState,
+    isLiveSessionConnected,
+    micPermissionDenied,
+    cooldownUntilMs: wakeCooldownUntilMs,
+    languageMode: settings.languageMode,
+    onWakeWordDetected: handleWakeWordDetected,
+  });
 
   const stopActiveVision = useCallback(() => {
     setActiveVisionSession((prev) => {
@@ -992,11 +1193,77 @@ export default function App() {
       imageUrl?: string;
       diagramCode?: string;
     },
-    options?: { skipClarification?: boolean; displayText?: string }
+    options?: { skipClarification?: boolean; displayText?: string; fromVoice?: boolean }
   ) => {
     if (!text.trim() && !attachment) return;
     hasUserActedRef.current = true;
     const shownUserText = (options?.displayText || text).trim();
+
+    if (!attachment) {
+      const endCallCheck = detectEndCallIntent(text);
+      if (endCallCheck.isEndCall && endCallCheck.reason) {
+        clearPendingEndCall();
+        if (inFlightAbortRef.current) {
+          inFlightAbortRef.current.abort();
+          inFlightAbortRef.current = null;
+        }
+        const wasVoiceActive =
+          Boolean(options?.fromVoice) ||
+          isLiveSessionConnected ||
+          assistantState === 'LISTENING' ||
+          assistantState === 'CONNECTING' ||
+          assistantState === 'SPEAKING' ||
+          !isMuted;
+
+        const isFarewell = endCallCheck.reason === 'farewell';
+        const replyText = isFarewell
+          ? 'Goodbye! The call has ended and live voice is turned off.'
+          : 'Call ended and live voice is turned off.';
+
+        stopListening({ force: true, silent: isFarewell && wasVoiceActive });
+        setWakeCooldownUntilMs(Date.now() + 3000);
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: 'msg_user_end_' + Date.now(),
+            role: 'user',
+            text: shownUserText,
+            timestamp: new Date().toISOString(),
+          },
+          {
+            id: 'msg_assistant_end_' + (Date.now() + 1),
+            role: 'assistant',
+            text: replyText,
+            timestamp: new Date().toISOString(),
+            language: 'en',
+          },
+        ]);
+
+        if (isFarewell && wasVoiceActive) {
+          void speak('Goodbye! Take care.', 'en', () => setAssistantState('IDLE'), {
+            suppressAutoResume: true,
+          });
+        } else {
+          setAssistantState('IDLE');
+        }
+        return;
+      }
+
+      if (options?.fromVoice && detectInterruptCue(text)) {
+        const pendingClarify = resolvePendingClarificationReply(text, messages);
+        const recentlyInterrupted = Date.now() - lastVoiceInterruptedAtRef.current <= 15000;
+        if (pendingClarify.action === 'none' || recentlyInterrupted || Boolean(pausedTopicRef.current)) {
+          if (inFlightAbortRef.current) {
+            inFlightAbortRef.current.abort();
+            inFlightAbortRef.current = null;
+          }
+          interruptSpeaking();
+          void startListening({ suppressWakeChime: true });
+          return;
+        }
+      }
+    }
 
     if (!attachment) {
       if (!options?.skipClarification) {
@@ -1419,6 +1686,24 @@ export default function App() {
 
       const spokenResponse = getSpokenVoiceOverview(cleanText, resolvedVisual);
       void speak(spokenResponse, detectedLang);
+
+      if (resolvedVisual?.type === 'exam_setup' && resolvedVisual.examSetup) {
+        setExamStudioLaunch({
+          open: true,
+          view: 'setup',
+          setup: resolvedVisual.examSetup,
+          title: resolvedVisual.title,
+          sourceMessageId: streamMsgId,
+        });
+      } else if (resolvedVisual?.type === 'exam_test' && resolvedVisual.examTest) {
+        setExamStudioLaunch({
+          open: true,
+          view: 'test',
+          test: resolvedVisual.examTest,
+          title: resolvedVisual.title,
+          sourceMessageId: streamMsgId,
+        });
+      }
     };
 
     try {
@@ -1441,7 +1726,7 @@ export default function App() {
       const requiresStructuredPipeline =
         Boolean(overridePrevVisual) ||
         /https?:\/\//i.test(text) ||
-        /\b(quiz me|test me|give me a quiz|flashcards?|flash cards?|practice quiz|review weak areas)\b/i.test(
+        /\b(quiz me|test me|give me a quiz|flashcards?|flash cards?|practice quiz|review weak areas|prepare\s+.*test|create\s+.*test|make\s+.*test|generate\s+.*test|mock\s+test|practice\s+test|question\s+paper|saved\s+tests?|retry\s+(?:my\s+|the\s+)?(?:last\s+)?test|vtu|gate|kcet)\b/i.test(
           lowerPrompt
         ) ||
         (prevDiagramContext?.type === 'diagram' &&
@@ -1612,24 +1897,15 @@ export default function App() {
         setSessions((prevLocal) => {
           const merged = mergeSessionsById(prevLocal, remoteList);
           safePersistSessions(merged, activeSessionIdRef.current);
-          const restoredActive = merged.find((s) => s.id === activeSessionIdRef.current) || merged[0];
-          if (restoredActive) {
+          const matchingActive = merged.find((s) => s.id === activeSessionIdRef.current);
+          if (matchingActive) {
             setMessages((prevMsgs) => {
-              const hasNonGreeting = prevMsgs.some(
-                (m) => m.role === 'user' || (m.id && !m.id.startsWith('greeting_msg'))
+              const reconciled = mergeMessageLists(prevMsgs, matchingActive.messages);
+              const restoredAnyImage = reconciled.some(
+                (m, idx) => m.visualContent?.imageUrl !== prevMsgs[idx]?.visualContent?.imageUrl
               );
-              if (!hasNonGreeting && restoredActive.messages.length > 0 && !hasUserActedRef.current) {
-                setActiveSessionId(restoredActive.id);
-                return restoredActive.messages;
-              }
-              if (restoredActive.id === activeSessionIdRef.current) {
-                const reconciled = mergeMessageLists(prevMsgs, restoredActive.messages);
-                const restoredAnyImage = reconciled.some(
-                  (m, idx) => m.visualContent?.imageUrl !== prevMsgs[idx]?.visualContent?.imageUrl
-                );
-                if (restoredAnyImage || reconciled.length > prevMsgs.length) {
-                  return reconciled;
-                }
+              if (restoredAnyImage || reconciled.length > prevMsgs.length) {
+                return reconciled;
               }
               return prevMsgs;
             });
@@ -1667,6 +1943,14 @@ export default function App() {
           safePersistNotes(merged);
           return merged;
         });
+      })
+      .catch(() => {});
+
+    fetch('/api/tests?userId=default')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data?.tests)) return;
+        setSavedTests(data.tests as SavedExamTest[]);
       })
       .catch(() => {});
 
@@ -1841,14 +2125,11 @@ export default function App() {
       .then((res) => res.json())
       .then((data) => {
         if (hasUserActedRef.current) return;
-        const taglineText = data.tagline || OPENING_HINDI_TAGLINE;
-        const hindiTimeLine = data.hindiGreeting || getHindiTimeGreeting(hour);
         const fullSpokenGreeting =
-          data.spokenGreeting || `${hindiTimeLine} ${taglineText}`;
+          data.spokenGreeting || getFullOpeningHindiSpokenGreeting();
         openingSpeechRef.current = fullSpokenGreeting;
         const greetingText =
-          data.greeting ||
-          `${fullSpokenGreeting}\n\nबताइए, आज हम किस विषय पर बात करें?`;
+          data.greeting || getFullOpeningHindiChatGreeting();
         const greetingLang = data.language || 'hi-IN';
         setMessages((prev) =>
           prev.length > 0
@@ -1867,7 +2148,7 @@ export default function App() {
       })
       .catch(() => {
         if (hasUserActedRef.current) return;
-        const fallbackSpoken = getFullOpeningHindiGreeting(hour);
+        const fallbackSpoken = getFullOpeningHindiSpokenGreeting();
         openingSpeechRef.current = fallbackSpoken;
         setMessages((prev) =>
           prev.length > 0
@@ -1876,7 +2157,7 @@ export default function App() {
                 {
                   id: 'greeting_msg',
                   role: 'assistant',
-                  text: `${fallbackSpoken}\n\nबताइए, आज हम किस विषय पर बात करें?`,
+                  text: getFullOpeningHindiChatGreeting(),
                   language: 'hi-IN',
                   timestamp: new Date().toISOString(),
                 },
@@ -1893,6 +2174,25 @@ export default function App() {
   const handleSendMessage = (text: string) => {
     const clean = (text || '').trim();
     if (!clean) return;
+    if (/\b(open|show|view|download|get)\b.*\b(features?\s*(report|pdf|guide)|app\s*(report|features?\s*pdf))\b/i.test(clean)) {
+      setFeaturesReportOpen(true);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: 'msg_user_' + Date.now(),
+          role: 'user',
+          text: clean,
+          timestamp: new Date().toISOString(),
+        },
+        {
+          id: 'msg_report_' + (Date.now() + 1),
+          role: 'assistant',
+          text: 'I opened the full **Application & Feature Report** on your screen. You can read every section right inside the app, or tap **Share / Open PDF**, **Download PDF**, or **Save via Print** at the top.',
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+      return;
+    }
     void handleProcessUserMessage(clean);
   };
 
@@ -1908,9 +2208,11 @@ export default function App() {
     const next = !settings.handsFree;
     setSettings((prev) => ({ ...prev, handsFree: next }));
     if (next) {
+      clearPendingEndCall();
       void startListening();
     } else {
-      stopListening();
+      clearPendingEndCall();
+      stopListening({ force: true });
     }
   };
 
@@ -1919,11 +2221,14 @@ export default function App() {
     if (assistantState === 'SPEAKING' || assistantState === 'GREETING') {
       interruptSpeaking();
       if (!isLiveSessionConnected || isMuted) {
+        clearPendingEndCall();
         void startListening();
       }
     } else if (assistantState === 'LISTENING' || assistantState === 'CONNECTING') {
-      stopListening();
+      clearPendingEndCall();
+      stopListening({ force: true });
     } else {
+      clearPendingEndCall();
       void startListening();
     }
   };
@@ -1931,8 +2236,10 @@ export default function App() {
   const handleMicToggle = () => {
     hasUserActedRef.current = true;
     if (assistantState === 'LISTENING' || assistantState === 'CONNECTING') {
+      clearPendingEndCall();
       stopListening();
     } else {
+      clearPendingEndCall();
       void startListening();
     }
   };
@@ -1994,7 +2301,7 @@ export default function App() {
       {
         id: 'greeting_msg_' + Date.now(),
         role: 'assistant',
-        text: `${getFullOpeningHindiGreeting()}\n\nनया सत्र शुरू हो गया है! बताइए, आज आप क्या जानना चाहते हैं?`,
+        text: getFullOpeningHindiChatGreeting(),
         language: 'hi-IN',
         timestamp: new Date().toISOString(),
       },
@@ -2111,6 +2418,60 @@ export default function App() {
       method: 'DELETE',
     }).catch(() => {});
   }, []);
+
+  const refreshSavedTests = useCallback(() => {
+    void fetch('/api/tests?userId=default')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.tests)) {
+          setSavedTests(data.tests as SavedExamTest[]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleOpenSavedTest = useCallback((test: SavedExamTest) => {
+    setExamStudioLaunch({
+      open: true,
+      view: 'test',
+      test,
+      title: test.title,
+    });
+  }, []);
+
+  const handleDeleteSavedTest = useCallback((testId: string) => {
+    setSavedTests((prev) => prev.filter((t) => t.id !== testId));
+    void fetch(`/api/tests/${encodeURIComponent(testId)}?userId=default`, {
+      method: 'DELETE',
+    }).catch(() => {});
+  }, []);
+
+  const handleExamTestGenerated = useCallback(
+    (test: SavedExamTest, introText: string, messageId?: string) => {
+      refreshSavedTests();
+      if (!messageId) return;
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                text: introText || m.text,
+                visualContent: {
+                  type: 'exam_test',
+                  title: test.title,
+                  examTest: test,
+                },
+                sourcesSummary:
+                  test.searchSources && test.searchSources.length > 0
+                    ? test.searchSources
+                    : m.sourcesSummary,
+              }
+            : m
+        )
+      );
+    },
+    [refreshSavedTests]
+  );
 
   const savedMessageIds = React.useMemo(() => {
     const ids = new Set<string>(autoSavedMessageIds);
@@ -2367,7 +2728,11 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={stopListening}
+                    onClick={() => {
+                      clearPendingEndCall();
+                      setWakeCooldownUntilMs(Date.now() + 2800);
+                      stopListening({ force: true });
+                    }}
                     className="min-h-[42px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                   >
                     <PhoneOff className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2402,7 +2767,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={triggerSignatureGreeting}
-                      title={getFullOpeningHindiGreeting()}
+                      title={getFullOpeningHindiChatGreeting()}
                       className="min-h-[42px] px-3 py-2 rounded-xl bg-[#12213D] hover:border-cyan-400 border border-[#1E3356] text-slate-100 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                     >
                       <Volume2 className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
@@ -2412,6 +2777,35 @@ export default function App() {
                 </>
               )}
             </div>
+
+            {settings.wakeWordEnabled && assistantState === 'IDLE' && isWakeWordSupported && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[#091224] border border-[#1E3356] px-3 py-2 text-[11px]">
+                {isWakeListening ? (
+                  <span className="text-emerald-300 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                    <span>Say &ldquo;Hey Modi&rdquo; or &ldquo;Hi Modi ji&rdquo; to start live call</span>
+                  </span>
+                ) : wakeNeedsMicActivation ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hasUserActedRef.current = true;
+                      void activateWakeWord();
+                    }}
+                    className="w-full text-left text-cyan-300 hover:text-cyan-200 flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <span>Enable &ldquo;Hey Modi&rdquo; / &ldquo;Hi Modi ji&rdquo; hands-free call start</span>
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 shrink-0">
+                      Enable
+                    </span>
+                  </button>
+                ) : (
+                  <span className="text-slate-400">
+                    Hands-free wake ready (&ldquo;Hey Modi&rdquo;)
+                  </span>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Right Column: Live Voice & Unrestricted Q&A Panel */}
@@ -2494,10 +2888,39 @@ export default function App() {
                   skipClarification: true,
                 });
               }}
+              onExamTestGenerated={handleExamTestGenerated}
+              onSavedTestsChanged={refreshSavedTests}
+              onOpenSavedTest={handleOpenSavedTest}
+              savedTestsCount={savedTests.length}
+              onOpenTestStudioLibrary={() =>
+                setExamStudioLaunch({
+                  open: true,
+                  view: savedTests.length > 0 ? 'library' : 'setup',
+                })
+              }
+              onOpenExamStudio={(view, payload) =>
+                setExamStudioLaunch({
+                  open: true,
+                  view,
+                  setup: payload.setup,
+                  test: payload.test,
+                  title: payload.title,
+                  sourceMessageId: payload.messageId,
+                })
+              }
             />
           </div>
         </div>
       </main>
+
+      <ExamStudioPage
+        launch={examStudioLaunch}
+        savedTests={savedTests}
+        onClose={() => setExamStudioLaunch((prev) => ({ ...prev, open: false }))}
+        onTestGenerated={handleExamTestGenerated}
+        onSavedTestsChanged={refreshSavedTests}
+        onDeleteSavedTest={handleDeleteSavedTest}
+      />
 
       <SessionHistorySidebar
         isOpen={historySidebarOpen}
@@ -2515,6 +2938,13 @@ export default function App() {
         onDeleteNote={handleDeleteNote}
         onExportNotesMarkdown={handleExportNotesMarkdown}
         onExportNotesPdf={handleExportNotesPdf}
+        savedTests={savedTests}
+        onOpenSavedTest={handleOpenSavedTest}
+        onDeleteSavedTest={handleDeleteSavedTest}
+        onOpenFeaturesReport={() => {
+          setHistorySidebarOpen(false);
+          setFeaturesReportOpen(true);
+        }}
       />
 
       <SettingsModal
@@ -2523,6 +2953,10 @@ export default function App() {
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
         isDemoMode={isDemoMode}
+        onOpenFeaturesReport={() => {
+          setSettingsModalOpen(false);
+          setFeaturesReportOpen(true);
+        }}
       />
 
       <DocumentVisionModal
@@ -2533,6 +2967,10 @@ export default function App() {
       </div>
 
       <PrintStudyNotesView payload={printPayload} onDone={() => setPrintPayload(null)} />
+      <FeaturesReportModal
+        isOpen={featuresReportOpen}
+        onClose={() => setFeaturesReportOpen(false)}
+      />
     </>
   );
 }

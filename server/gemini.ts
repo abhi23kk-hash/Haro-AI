@@ -20,6 +20,7 @@ import {
 } from '../src/utils/universalVisualizerEngine.ts';
 import {
   recordExchange,
+  recordNewsArticlesForUser,
   resolveConversationReferences,
   buildMemoryContextPrompt,
   getOrCreateSessionMemory,
@@ -33,15 +34,38 @@ import {
   runEndToEndToolChain,
 } from './toolChain.ts';
 import { detectQuizIntent, generateAdaptiveQuiz } from './quizEngine.ts';
+import { generateExamTest, parseExamRequestIntent } from './examEngine.ts';
 import {
   buildSourceCardsFromCitations,
+  detectNewsIntent,
   detectWebOrUrlIntent,
   extractUrlsFromText,
+  fetchLiveNewsSources,
   fetchWebOrYouTubeSummarySource,
   resolveRealPhotoFromWeb,
   type ExtractedWebPage,
+  type LiveNewsArticle,
+  type LiveNewsResult,
   type RealPhotoSearchResult,
 } from './webReader.ts';
+import {
+  buildDirectCricketReply,
+  buildDirectDeepDiveReply,
+  buildDirectMarketReply,
+  buildDirectWeatherReply,
+  detectCricketIntent,
+  detectMarketIntent,
+  detectNewsDeepDiveIntent,
+  detectWeatherIntent,
+  fetchLiveCricketScores,
+  fetchLiveMarketData,
+  fetchLiveWeather,
+  fetchNewsDeepDive,
+  type LiveCricketResult,
+  type LiveMarketResult,
+  type LiveWeatherResult,
+  type NewsDeepDiveResult,
+} from './liveWidgets.ts';
 
 let aiInstance: GoogleGenAI | null = null;
 const modelQuotaCooldown = new Map<string, number>();
@@ -1325,7 +1349,7 @@ ${previousVisualContext.diagramCode}
       })
       .join('\n\n---\n\n');
     currentParts.push({
-      text: `${sourceContext}\n\nRead the web/YouTube source content above carefully and respond conversationally with accurate facts and clear key takeaways.\nUser request: ${effectivePrompt}`,
+      text: `${sourceContext}\n\nIMPORTANT: The live web/news data above was just fetched in real time. Summarize and answer using these exact verified current headlines/facts conversationally and warmly (NEVER say you lack real-time access). Include key dates/publishers naturally.\nUser request: ${effectivePrompt}`,
     });
   } else {
     currentParts.push({ text: effectivePrompt });
@@ -1350,6 +1374,324 @@ ${previousVisualContext.diagramCode}
 
   return { contents, config, isSearchIntent, hasUrls, parsedDocument, unsupportedReason };
 }
+
+function looksLikeNewsRefusal(text: string): boolean {
+  const t = (text || '').trim();
+  if (!t) return true;
+  return (
+    /(?:don't|do not|cannot|can't|unable to|don’t|can’t)\s+(?:have\s+)?(?:access\s+to\s+|check\s+|pull\s+up\s+|fetch\s+|give\s+you\s+)?(?:real-?time|live\s+(?:news|weather|scores?|cricket|market|stock|data|prices?)|current\s+(?:news|weather|scores?|prices?)|internet|up-to-date|live\s+feeds?|the\s+latest\s+(?:news|headlines|scores?|weather|market))/i.test(
+      t
+    ) ||
+    /(?:running\s+without|no)\s+real-?time\s+(?:news|web|internet|weather|market|score)\s+access/i.test(t) ||
+    /(?:recommend|suggest)\s+checking\s+(?:out\s+)?(?:some\s+)?(?:reliable\s+)?(?:live\s+)?(?:news|weather|cricket|stock|finance)\s+(?:website|app|portal|outlet|channel)/i.test(
+      t
+    )
+  );
+}
+
+function buildDirectNewsSummaryReply(liveNewsRes: LiveNewsResult, userMessage: string): string {
+  const hasDevanagari = /[\u0900-\u097F]/.test(userMessage || '');
+  const headlineBullets = liveNewsRes.articles
+    .slice(0, 5)
+    .map((a, i) => `${i + 1}. **${a.title}** — *${a.publisher}*`)
+    .join('\n');
+
+  if (hasDevanagari) {
+    return `यहाँ **${liveNewsRes.editionLabel}** की ताज़ा प्रमुख खबरें हैं:\n\n${headlineBullets}\n\nआप नीचे दिए गए किसी भी सोर्स कार्ड पर क्लिक करके पूरी खबर पढ़ सकते हैं, या किसी खास विषय के बारे में पूछ सकते हैं!`;
+  }
+
+  return `Here are the latest headlines for **${liveNewsRes.editionLabel}**:\n\n${headlineBullets}\n\nWhich story would you like to dive deeper into? You can also click any source card below to read the full article!`;
+}
+
+interface GatheredLiveContext {
+  fetchedWebSources: ExtractedWebPage[];
+  liveNewsRes: LiveNewsResult | null;
+  deepDiveRes: NewsDeepDiveResult | null;
+  weatherRes: LiveWeatherResult | null;
+  cricketRes: LiveCricketResult | null;
+  marketRes: LiveMarketResult | null;
+  statusHint?: string;
+}
+
+function getCachedNewsArticlesForTurn(
+  userId: string,
+  conversationHistory: any[]
+): Array<LiveNewsArticle & { index?: number }> {
+  const sessionMem = getOrCreateSessionMemory(userId);
+  if (sessionMem.artifacts.lastNewsArticles?.articles?.length) {
+    return sessionMem.artifacts.lastNewsArticles.articles;
+  }
+  const fromHistory: Array<LiveNewsArticle & { index?: number }> = [];
+  for (let i = conversationHistory.length - 1; i >= 0; i--) {
+    const msg = conversationHistory[i];
+    const items = msg?.visualContent?.sourcesSummary || msg?.sourcesSummary;
+    if (Array.isArray(items) && items.length > 0) {
+      items.forEach((s: any, idx: number) => {
+        fromHistory.push({
+          index: idx + 1,
+          title: String(s.title || s.domain || `Headline ${idx + 1}`),
+          url: String(s.url || ''),
+          publisher: String(s.authorOrChannel || s.domain || 'News'),
+          domain: String(s.domain || ''),
+          publishedAt: new Date().toUTCString(),
+          snippet: typeof s.snippet === 'string' ? s.snippet : undefined,
+        });
+      });
+      break;
+    }
+  }
+  return fromHistory;
+}
+
+async function gatherLiveWidgetAndNewsContext(params: {
+  userId: string;
+  userMessage: string;
+  conversationHistory: any[];
+  enableWebSearch?: boolean;
+  onStatus?: (msg: string) => void;
+}): Promise<GatheredLiveContext> {
+  const { userId, userMessage, conversationHistory, enableWebSearch, onStatus } = params;
+  const webEnabled = enableWebSearch !== false;
+  const urlsInPrompt = extractUrlsFromText(userMessage);
+  const cachedNews = getCachedNewsArticlesForTurn(userId, conversationHistory);
+
+  const wantsDeepDive = webEnabled && detectNewsDeepDiveIntent(userMessage, cachedNews.length > 0);
+  const wantsWeather = webEnabled && !wantsDeepDive && detectWeatherIntent(userMessage);
+  const wantsCricket = webEnabled && !wantsDeepDive && !wantsWeather && detectCricketIntent(userMessage);
+  const wantsMarket =
+    webEnabled && !wantsDeepDive && !wantsWeather && !wantsCricket && detectMarketIntent(userMessage);
+  const wantsLiveNews =
+    webEnabled &&
+    !wantsDeepDive &&
+    !wantsWeather &&
+    !wantsCricket &&
+    !wantsMarket &&
+    detectNewsIntent(userMessage);
+
+  if (urlsInPrompt.length > 0) {
+    onStatus?.('Reading shared link...');
+  } else if (wantsDeepDive) {
+    onStatus?.('Reading full story and summarizing key takeaways...');
+  } else if (wantsWeather) {
+    onStatus?.('Checking live weather & forecast...');
+  } else if (wantsCricket) {
+    onStatus?.('Checking live cricket scores...');
+  } else if (wantsMarket) {
+    onStatus?.('Fetching live market & stock quotes...');
+  } else if (wantsLiveNews) {
+    onStatus?.('Fetching latest news...');
+  }
+
+  const [urlPages, deepDiveRes, weatherRes, cricketRes, marketRes, newsResult] = await Promise.all([
+    urlsInPrompt.length > 0
+      ? Promise.all(urlsInPrompt.map((u) => fetchWebOrYouTubeSummarySource(u)))
+      : Promise.resolve([]),
+    wantsDeepDive ? fetchNewsDeepDive(userMessage, cachedNews) : Promise.resolve(null),
+    wantsWeather ? fetchLiveWeather(userMessage) : Promise.resolve(null),
+    wantsCricket ? fetchLiveCricketScores(userMessage) : Promise.resolve(null),
+    wantsMarket ? fetchLiveMarketData(userMessage) : Promise.resolve(null),
+    wantsLiveNews ? fetchLiveNewsSources(userMessage) : Promise.resolve(null),
+  ]);
+
+  const fetchedWebSources: ExtractedWebPage[] = [...urlPages];
+  let liveNewsRes: LiveNewsResult | null = null;
+
+  if (deepDiveRes?.ok && deepDiveRes.extractedPage) {
+    fetchedWebSources.push(deepDiveRes.extractedPage);
+  }
+  if (weatherRes?.ok && weatherRes.extractedPage) {
+    fetchedWebSources.push(weatherRes.extractedPage);
+  }
+  if (cricketRes?.ok && cricketRes.extractedPage) {
+    fetchedWebSources.push(cricketRes.extractedPage);
+  }
+  if (marketRes?.ok && marketRes.extractedPage) {
+    fetchedWebSources.push(marketRes.extractedPage);
+  }
+  if (newsResult?.ok && newsResult.extractedPage) {
+    liveNewsRes = newsResult;
+    fetchedWebSources.push(newsResult.extractedPage);
+    recordNewsArticlesForUser(userId, newsResult.editionLabel, newsResult.articles);
+  }
+
+  return {
+    fetchedWebSources,
+    liveNewsRes,
+    deepDiveRes,
+    weatherRes,
+    cricketRes,
+    marketRes,
+  };
+}
+
+function finalizeWebAndNewsMetadata(params: {
+  liveNewsRes: LiveNewsResult | null;
+  deepDiveRes?: NewsDeepDiveResult | null;
+  weatherRes?: LiveWeatherResult | null;
+  cricketRes?: LiveCricketResult | null;
+  marketRes?: LiveMarketResult | null;
+  fetchedWebSources: ExtractedWebPage[];
+  citations?: { title: string; url: string }[];
+  finalText: string;
+  finalVisual: any;
+  toolCalls?: string[];
+}): {
+  finalVisual: any;
+  finalSourcesSummary: SourceSummaryItem[];
+  toolCalls?: string[];
+} {
+  const {
+    liveNewsRes,
+    deepDiveRes,
+    weatherRes,
+    cricketRes,
+    marketRes,
+    fetchedWebSources,
+    citations = [],
+    finalText,
+  } = params;
+  let finalVisual = params.finalVisual;
+  let toolCalls = params.toolCalls ? [...params.toolCalls] : undefined;
+
+  const textUrlsForSources =
+    finalVisual?.type !== 'link'
+      ? extractUrlsFromText(finalText).map((u) => ({
+          title: u.includes('uidai.gov.in')
+            ? 'myAadhaar / UIDAI Official Portal'
+            : u.replace(/^https?:\/\/(?:www\.)?([^/]+).*$/, '$1'),
+          url: u,
+        }))
+      : [];
+  const combinedCitations = [...citations];
+  for (const tu of textUrlsForSources) {
+    if (!combinedCitations.some((c) => c.url === tu.url)) {
+      combinedCitations.push(tu);
+    }
+  }
+
+  // Dedicated rich live widget cards take priority for Weather, Cricket, and Market
+  if (weatherRes?.ok && weatherRes.weatherData) {
+    finalVisual = {
+      type: 'weather' as const,
+      title: `${weatherRes.weatherData.locationName} Weather`,
+      weatherData: weatherRes.weatherData,
+    };
+    toolCalls = Array.from(new Set([...(toolCalls || []), 'live_weather']));
+    return {
+      finalVisual,
+      finalSourcesSummary: weatherRes.sourcesSummary || [],
+      toolCalls,
+    };
+  }
+
+  if (cricketRes?.ok && cricketRes.cricketData) {
+    finalVisual = {
+      type: 'cricket' as const,
+      title: cricketRes.cricketData.title,
+      cricketData: cricketRes.cricketData,
+    };
+    toolCalls = Array.from(new Set([...(toolCalls || []), 'live_cricket']));
+    return {
+      finalVisual,
+      finalSourcesSummary: cricketRes.sourcesSummary || [],
+      toolCalls,
+    };
+  }
+
+  if (marketRes?.ok && marketRes.marketData) {
+    finalVisual = {
+      type: 'market' as const,
+      title: marketRes.marketData.title,
+      marketData: marketRes.marketData,
+    };
+    toolCalls = Array.from(new Set([...(toolCalls || []), 'live_market']));
+    return {
+      finalVisual,
+      finalSourcesSummary: marketRes.sourcesSummary || [],
+      toolCalls,
+    };
+  }
+
+  if (deepDiveRes?.ok && deepDiveRes.sourcesSummary.length > 0) {
+    toolCalls = Array.from(new Set([...(toolCalls || []), 'news_deep_dive']));
+    finalVisual = {
+      type: 'sources' as const,
+      title: `Deep Dive: ${deepDiveRes.articleTitle}`,
+      sourcesSummary: deepDiveRes.sourcesSummary,
+    };
+    return {
+      finalVisual,
+      finalSourcesSummary: deepDiveRes.sourcesSummary,
+      toolCalls,
+    };
+  }
+
+  const nonNewsFetchedSources = liveNewsRes?.ok
+    ? fetchedWebSources.filter((s) => s.url !== liveNewsRes?.feedUrl)
+    : fetchedWebSources;
+  const baseSourcesSummary = buildSourceCardsFromCitations({
+    citations: combinedCitations,
+    fetchedSources: nonNewsFetchedSources,
+    summaryText: finalText,
+  });
+  const newsSources = liveNewsRes?.ok ? liveNewsRes.sourcesSummary : [];
+  const sourcesSummary = [...newsSources];
+  for (const s of baseSourcesSummary) {
+    if (!sourcesSummary.some((ex) => ex.url === s.url)) {
+      sourcesSummary.push(s);
+    }
+  }
+  const finalSourcesSummary = sourcesSummary.slice(0, 6);
+  if (finalSourcesSummary.length > 0) {
+    const sourceTool = liveNewsRes?.ok
+      ? 'live_news_rss'
+      : nonNewsFetchedSources.length > 0
+        ? 'web_reader'
+        : 'web_search';
+    toolCalls = Array.from(new Set([...(toolCalls || []), sourceTool]));
+    if (!finalVisual) {
+      finalVisual = {
+        type: 'sources',
+        title: liveNewsRes?.ok
+          ? liveNewsRes.editionLabel
+          : finalSourcesSummary.some((s) => s.kind === 'youtube')
+            ? 'YouTube & Web Takeaways'
+            : 'Verified Web Sources',
+        sourcesSummary: finalSourcesSummary,
+      };
+    }
+  }
+
+  return { finalVisual, finalSourcesSummary, toolCalls };
+}
+
+function applyLiveRefusalOrEmptyOverride(
+  ctx: GatheredLiveContext,
+  currentText: string,
+  userMessage: string,
+  forceDirect = false
+): string | null {
+  const shouldOverride = forceDirect || looksLikeNewsRefusal(currentText);
+  if (!shouldOverride) return null;
+
+  if (ctx.weatherRes?.ok && ctx.weatherRes.weatherData) {
+    return buildDirectWeatherReply(ctx.weatherRes.weatherData, userMessage);
+  }
+  if (ctx.cricketRes?.ok && ctx.cricketRes.cricketData) {
+    return buildDirectCricketReply(ctx.cricketRes.cricketData, userMessage);
+  }
+  if (ctx.marketRes?.ok && ctx.marketRes.marketData) {
+    return buildDirectMarketReply(ctx.marketRes.marketData, userMessage);
+  }
+  if (ctx.deepDiveRes?.ok) {
+    return buildDirectDeepDiveReply(ctx.deepDiveRes, userMessage);
+  }
+  if (ctx.liveNewsRes?.ok && ctx.liveNewsRes.articles.length > 0) {
+    return buildDirectNewsSummaryReply(ctx.liveNewsRes, userMessage);
+  }
+  return null;
+}
+
 
 export async function processAuraChat({
   userId,
@@ -1583,6 +1925,87 @@ export async function processAuraChat({
 
   const clients = getGeminiClients();
 
+  if (!hasAttachment) {
+    const examIntent = parseExamRequestIntent(effectiveUserMessage);
+    if (examIntent.wantsSavedTestsList) {
+      const savedTests = storage.getUserTests(userId);
+      if (savedTests.length > 0) {
+        const latest = savedTests[0];
+        const testVisual = {
+          type: 'exam_test' as const,
+          title: latest.title,
+          examTest: latest,
+        };
+        const listSummary = savedTests
+          .slice(0, 5)
+          .map((t, i) => `${i + 1}. **${t.title}** (${t.questions.length} Qs · ${t.attempts.length} attempts)`)
+          .join('\n');
+        const replyText = `You have **${savedTests.length} saved test${savedTests.length === 1 ? '' : 's'}** in memory:\n${listSummary}\n\nI loaded your latest test (**${latest.title}**) below so you can retry it immediately — or open **History → Tests** to pick any saved test!`;
+        recordExchange(userId, userMessage, replyText, testVisual);
+        return {
+          text: replyText,
+          language: 'en',
+          visualContent: testVisual,
+          toolCalls: ['exam_test_memory'],
+          followUps: ['Create a new test', 'Save study notes'],
+        };
+      }
+      const emptyText =
+        "You haven't generated any saved tests yet! Tell me any topic (for example, *\"Prepare a VTU test on Operating Systems\"* or *\"Create a GATE test on Trees with 3 MCQ and 2 written\"*) and I will save it here for unlimited retries.";
+      recordExchange(userId, userMessage, emptyText);
+      return {
+        text: emptyText,
+        language: 'en',
+        followUps: ['Prepare a VTU test on Operating Systems', 'Prepare an Interview test on Dynamic Programming'],
+      };
+    }
+
+    if (examIntent.isExamRequest && !examIntent.hasExplicitCounts) {
+      const setupVisual = {
+        type: 'exam_setup' as const,
+        title: `Configure ${examIntent.examFocus} Test — ${examIntent.topic}`,
+        examSetup: {
+          topic: examIntent.topic,
+          examFocus: examIntent.examFocus,
+          counts: examIntent.counts,
+          originalPrompt: userMessage,
+        },
+      };
+      const askText = `Before I search exam archives and prepare high-yield questions on **${examIntent.topic}**, choose how many questions you want (up to **10 total**) across **MCQs**, **Answer the Following**, **Algorithm**, **Pseudocode**, and **Code** below.`;
+      recordExchange(userId, userMessage, askText, setupVisual);
+      return {
+        text: askText,
+        language: 'en',
+        visualContent: setupVisual,
+        toolCalls: ['exam_setup'],
+      };
+    }
+
+    if (examIntent.isExamRequest && examIntent.hasExplicitCounts) {
+      const { introText, test } = await generateExamTest({
+        client: clients[0]?.client ?? null,
+        userId,
+        topic: examIntent.topic,
+        examFocus: examIntent.examFocus,
+        counts: examIntent.counts,
+      });
+      const testVisual = {
+        type: 'exam_test' as const,
+        title: test.title,
+        examTest: test,
+      };
+      recordExchange(userId, userMessage, introText, testVisual);
+      return {
+        text: introText,
+        language: 'en',
+        visualContent: testVisual,
+        sourcesSummary: test.searchSources && test.searchSources.length > 0 ? test.searchSources : undefined,
+        toolCalls: ['exam_test_builder'],
+        followUps: ['Retry this test', 'Show my saved tests', 'Prepare a harder test'],
+      };
+    }
+  }
+
   if (!hasAttachment && detectQuizIntent(effectiveUserMessage)) {
     const { introText, quiz } = await generateAdaptiveQuiz({
       client: clients[0]?.client ?? null,
@@ -1640,15 +2063,22 @@ export async function processAuraChat({
     }
   }
 
-  let fetchedWebSources: ExtractedWebPage[] = [];
-  if (!hasAttachment) {
-    const urlsInPrompt = extractUrlsFromText(effectiveUserMessage);
-    if (urlsInPrompt.length > 0) {
-      fetchedWebSources = await Promise.all(
-        urlsInPrompt.map((u) => fetchWebOrYouTubeSummarySource(u))
-      );
-    }
-  }
+  const liveCtx: GatheredLiveContext = !hasAttachment
+    ? await gatherLiveWidgetAndNewsContext({
+        userId,
+        userMessage: effectiveUserMessage,
+        conversationHistory,
+        enableWebSearch,
+      })
+    : {
+        fetchedWebSources: [],
+        liveNewsRes: null,
+        deepDiveRes: null,
+        weatherRes: null,
+        cricketRes: null,
+        marketRes: null,
+      };
+  const { fetchedWebSources, liveNewsRes, deepDiveRes, weatherRes, cricketRes, marketRes } = liveCtx;
 
   let lastModelError = '';
   try {
@@ -1739,7 +2169,7 @@ export async function processAuraChat({
     if (!response) {
       const liveFallback = await runLiveChatFallback({
         userId,
-        userMessage,
+        userMessage: effectiveUserMessage,
         conversationHistory,
         relevantMemories,
         learningProfile,
@@ -1749,11 +2179,20 @@ export async function processAuraChat({
         languageMode,
         previousVisualContext,
         interruptedContext,
+        fetchedWebSources,
       });
       if (liveFallback) {
         let fbText = liveFallback.text;
         let fbVisual = liveFallback.visualContent;
         let fbTools: string[] | undefined;
+        const overriddenText = applyLiveRefusalOrEmptyOverride(
+          liveCtx,
+          fbText,
+          effectiveUserMessage
+        );
+        if (overriddenText) {
+          fbText = overriddenText;
+        }
         if (fbVisual && (fbVisual.type === 'code' || fbVisual.type === 'diagram' || fbVisual.type === 'math')) {
           const verified = await verifyAndAutoRepairResponse({
             userMessage,
@@ -1765,17 +2204,35 @@ export async function processAuraChat({
           fbVisual = verified.visualContent || fbVisual;
           if (verified.toolCalls.length > 0) fbTools = verified.toolCalls;
         }
+        const meta = finalizeWebAndNewsMetadata({
+          liveNewsRes,
+          deepDiveRes,
+          weatherRes,
+          cricketRes,
+          marketRes,
+          fetchedWebSources,
+          finalText: fbText,
+          finalVisual: fbVisual,
+          toolCalls: fbTools,
+        });
+        fbVisual = meta.finalVisual;
+        fbTools = meta.toolCalls;
         const fbNote = maybeAutoSaveStudyNote({
           userId,
           userMessage,
           replyText: fbText,
           visualContent: fbVisual,
         });
+        if (fbNote) {
+          fbTools = [...(fbTools || []), 'save_study_note'];
+        }
         recordExchange(userId, userMessage, fbText, fbVisual);
         return {
           ...liveFallback,
           text: fbText,
+          language: /[\u0900-\u097F]/.test(fbText) ? 'hi' : liveFallback.language,
           visualContent: fbVisual,
+          sourcesSummary: meta.finalSourcesSummary.length > 0 ? meta.finalSourcesSummary : undefined,
           toolCalls: fbTools,
           savedNote: fbNote,
         };
@@ -1790,6 +2247,33 @@ export async function processAuraChat({
         );
         recordExchange(userId, userMessage || 'Uploaded file', honestReply.text);
         return honestReply;
+      }
+
+      const directFallbackText = applyLiveRefusalOrEmptyOverride(
+        liveCtx,
+        '',
+        effectiveUserMessage,
+        true
+      );
+      if (directFallbackText) {
+        const meta = finalizeWebAndNewsMetadata({
+          liveNewsRes,
+          deepDiveRes,
+          weatherRes,
+          cricketRes,
+          marketRes,
+          fetchedWebSources,
+          finalText: directFallbackText,
+          finalVisual: undefined,
+        });
+        recordExchange(userId, userMessage, directFallbackText, meta.finalVisual);
+        return {
+          text: directFallbackText,
+          language: /[\u0900-\u097F]/.test(directFallbackText) ? 'hi' : 'en',
+          visualContent: meta.finalVisual,
+          sourcesSummary: meta.finalSourcesSummary.length > 0 ? meta.finalSourcesSummary : undefined,
+          toolCalls: meta.toolCalls,
+        };
       }
 
       console.log('[AURA] Serving response through Adaptive Local Intelligence Engine.');
@@ -1845,39 +2329,30 @@ export async function processAuraChat({
       }
     }
 
-    const textUrlsForSources =
-      finalVisual?.type !== 'link'
-        ? extractUrlsFromText(finalText).map((u) => ({
-            title: u.includes('uidai.gov.in')
-              ? 'myAadhaar / UIDAI Official Portal'
-              : u.replace(/^https?:\/\/(?:www\.)?([^/]+).*$/, '$1'),
-            url: u,
-          }))
-        : [];
-    const combinedCitations = [...citations];
-    for (const tu of textUrlsForSources) {
-      if (!combinedCitations.some((c) => c.url === tu.url)) {
-        combinedCitations.push(tu);
-      }
+    const overriddenMain = applyLiveRefusalOrEmptyOverride(
+      liveCtx,
+      finalText,
+      effectiveUserMessage
+    );
+    if (overriddenMain) {
+      finalText = overriddenMain;
     }
 
-    const sourcesSummary = buildSourceCardsFromCitations({
-      citations: combinedCitations,
-      fetchedSources: fetchedWebSources,
-      summaryText: finalText,
+    const meta = finalizeWebAndNewsMetadata({
+      liveNewsRes,
+      deepDiveRes,
+      weatherRes,
+      cricketRes,
+      marketRes,
+      fetchedWebSources,
+      citations,
+      finalText,
+      finalVisual,
+      toolCalls,
     });
-    if (sourcesSummary.length > 0) {
-      toolCalls = [...(toolCalls || []), ...(fetchedWebSources.length > 0 ? ['web_reader'] : ['web_search'])];
-      if (!finalVisual) {
-        finalVisual = {
-          type: 'sources',
-          title: sourcesSummary.some((s) => s.kind === 'youtube')
-            ? 'YouTube & Web Takeaways'
-            : 'Verified Web Sources',
-          sourcesSummary,
-        };
-      }
-    }
+    finalVisual = meta.finalVisual;
+    const finalSourcesSummary = meta.finalSourcesSummary;
+    toolCalls = meta.toolCalls;
 
     const savedNote = maybeAutoSaveStudyNote({
       userId,
@@ -1896,7 +2371,7 @@ export async function processAuraChat({
       language: detectedLang,
       visualContent: finalVisual,
       citations: citations.length > 0 ? citations : undefined,
-      sourcesSummary: sourcesSummary.length > 0 ? sourcesSummary : undefined,
+      sourcesSummary: finalSourcesSummary.length > 0 ? finalSourcesSummary : undefined,
       followUps: followUps.length > 0 ? followUps : undefined,
       toolCalls,
       savedNote,
@@ -2073,7 +2548,93 @@ export async function processAuraChatStream(
     }
   }
 
-  if (!hasAttachment && detectQuizIntent(params.userMessage)) {
+  if (!hasAttachment) {
+    const examIntent = parseExamRequestIntent(effectiveStreamMsg);
+    if (examIntent.wantsSavedTestsList) {
+      const savedTests = storage.getUserTests(params.userId);
+      if (savedTests.length > 0) {
+        const latest = savedTests[0];
+        const testVisual = {
+          type: 'exam_test' as const,
+          title: latest.title,
+          examTest: latest,
+        };
+        const listSummary = savedTests
+          .slice(0, 5)
+          .map((t, i) => `${i + 1}. **${t.title}** (${t.questions.length} Qs · ${t.attempts.length} attempts)`)
+          .join('\n');
+        const replyText = `You have **${savedTests.length} saved test${savedTests.length === 1 ? '' : 's'}** in memory:\n${listSummary}\n\nI loaded your latest test (**${latest.title}**) below so you can retry it immediately — or open **History → Tests** to pick any saved test!`;
+        onPartialText(replyText);
+        recordExchange(params.userId, params.userMessage, replyText, testVisual);
+        return {
+          text: replyText,
+          language: 'en',
+          visualContent: testVisual,
+          toolCalls: ['exam_test_memory'],
+          followUps: ['Create a new test', 'Save study notes'],
+        };
+      }
+      const emptyText =
+        "You haven't generated any saved tests yet! Tell me any topic (for example, *\"Prepare a VTU test on Operating Systems\"* or *\"Create a GATE test on Trees with 3 MCQ and 2 written\"*) and I will save it here for unlimited retries.";
+      onPartialText(emptyText);
+      recordExchange(params.userId, params.userMessage, emptyText);
+      return {
+        text: emptyText,
+        language: 'en',
+        followUps: ['Prepare a VTU test on Operating Systems', 'Prepare an Interview test on Dynamic Programming'],
+      };
+    }
+
+    if (examIntent.isExamRequest && !examIntent.hasExplicitCounts) {
+      const setupVisual = {
+        type: 'exam_setup' as const,
+        title: `Configure ${examIntent.examFocus} Test — ${examIntent.topic}`,
+        examSetup: {
+          topic: examIntent.topic,
+          examFocus: examIntent.examFocus,
+          counts: examIntent.counts,
+          originalPrompt: params.userMessage,
+        },
+      };
+      const askText = `Before I search exam archives and prepare high-yield questions on **${examIntent.topic}**, choose how many questions you want (up to **10 total**) across **MCQs**, **Answer the Following**, **Algorithm**, **Pseudocode**, and **Code** below.`;
+      onPartialText(askText);
+      recordExchange(params.userId, params.userMessage, askText, setupVisual);
+      return {
+        text: askText,
+        language: 'en',
+        visualContent: setupVisual,
+        toolCalls: ['exam_setup'],
+      };
+    }
+
+    if (examIntent.isExamRequest && examIntent.hasExplicitCounts) {
+      onPartialText(`Searching exam papers and building your ${examIntent.examFocus} test on ${examIntent.topic}...`);
+      const { introText, test } = await generateExamTest({
+        client: clients[0]?.client ?? null,
+        userId: params.userId,
+        topic: examIntent.topic,
+        examFocus: examIntent.examFocus,
+        counts: examIntent.counts,
+      });
+      const testVisual = {
+        type: 'exam_test' as const,
+        title: test.title,
+        examTest: test,
+      };
+      onPartialText(introText);
+      recordExchange(params.userId, params.userMessage, introText, testVisual);
+      return {
+        text: introText,
+        language: 'en',
+        visualContent: testVisual,
+        sourcesSummary: test.searchSources && test.searchSources.length > 0 ? test.searchSources : undefined,
+        toolCalls: ['exam_test_builder'],
+        followUps: ['Retry this test', 'Show my saved tests', 'Prepare a harder test'],
+      };
+    }
+  }
+
+  if (!hasAttachment && detectQuizIntent(effectiveStreamMsg)) {
     onPartialText('Preparing an adaptive quiz & flashcard deck...');
     const { introText, quiz } = await generateAdaptiveQuiz({
       client: clients[0]?.client ?? null,
@@ -2139,16 +2700,23 @@ export async function processAuraChatStream(
     }
   }
 
-  let fetchedWebSources: ExtractedWebPage[] = [];
-  if (!hasAttachment) {
-    const urlsInPrompt = extractUrlsFromText(params.userMessage);
-    if (urlsInPrompt.length > 0) {
-      onPartialText('Reading shared link...');
-      fetchedWebSources = await Promise.all(
-        urlsInPrompt.map((u) => fetchWebOrYouTubeSummarySource(u))
-      );
-    }
-  }
+  const liveStreamCtx: GatheredLiveContext = !hasAttachment
+    ? await gatherLiveWidgetAndNewsContext({
+        userId: params.userId,
+        userMessage: params.userMessage,
+        conversationHistory: params.conversationHistory,
+        enableWebSearch: params.enableWebSearch,
+        onStatus: (statusMsg) => onPartialText(statusMsg),
+      })
+    : {
+        fetchedWebSources: [],
+        liveNewsRes: null,
+        deepDiveRes: null,
+        weatherRes: null,
+        cricketRes: null,
+        marketRes: null,
+      };
+  const { fetchedWebSources, liveNewsRes, deepDiveRes, weatherRes, cricketRes, marketRes } = liveStreamCtx;
 
   let lastModelError = '';
   try {
@@ -2246,11 +2814,26 @@ export async function processAuraChatStream(
     }
 
     if (!fullText.trim()) {
-      const liveFallback = await runLiveChatFallback(params, onPartialText);
+      const liveFallback = await runLiveChatFallback(
+        {
+          ...params,
+          fetchedWebSources,
+        },
+        onPartialText
+      );
       if (liveFallback) {
         let fbText = liveFallback.text;
         let fbVisual = liveFallback.visualContent;
         let fbTools: string[] | undefined;
+        const overriddenStreamFb = applyLiveRefusalOrEmptyOverride(
+          liveStreamCtx,
+          fbText,
+          params.userMessage
+        );
+        if (overriddenStreamFb) {
+          fbText = overriddenStreamFb;
+          onPartialText(fbText);
+        }
         if (fbVisual && (fbVisual.type === 'code' || fbVisual.type === 'diagram' || fbVisual.type === 'math')) {
           const verified = await verifyAndAutoRepairResponse({
             userMessage: params.userMessage,
@@ -2262,17 +2845,35 @@ export async function processAuraChatStream(
           fbVisual = verified.visualContent || fbVisual;
           if (verified.toolCalls.length > 0) fbTools = verified.toolCalls;
         }
+        const meta = finalizeWebAndNewsMetadata({
+          liveNewsRes,
+          deepDiveRes,
+          weatherRes,
+          cricketRes,
+          marketRes,
+          fetchedWebSources,
+          finalText: fbText,
+          finalVisual: fbVisual,
+          toolCalls: fbTools,
+        });
+        fbVisual = meta.finalVisual;
+        fbTools = meta.toolCalls;
         const fbNote = maybeAutoSaveStudyNote({
           userId: params.userId,
           userMessage: params.userMessage,
           replyText: fbText,
           visualContent: fbVisual,
         });
+        if (fbNote) {
+          fbTools = [...(fbTools || []), 'save_study_note'];
+        }
         recordExchange(params.userId, params.userMessage, fbText, fbVisual);
         return {
           ...liveFallback,
           text: fbText,
+          language: /[\u0900-\u097F]/.test(fbText) ? 'hi' : liveFallback.language,
           visualContent: fbVisual,
+          sourcesSummary: meta.finalSourcesSummary.length > 0 ? meta.finalSourcesSummary : undefined,
           toolCalls: fbTools,
           savedNote: fbNote,
         };
@@ -2288,6 +2889,34 @@ export async function processAuraChatStream(
         onPartialText(honest.text);
         recordExchange(params.userId, params.userMessage || 'Uploaded file', honest.text);
         return honest;
+      }
+
+      const directStreamText = applyLiveRefusalOrEmptyOverride(
+        liveStreamCtx,
+        '',
+        params.userMessage,
+        true
+      );
+      if (directStreamText) {
+        const meta = finalizeWebAndNewsMetadata({
+          liveNewsRes,
+          deepDiveRes,
+          weatherRes,
+          cricketRes,
+          marketRes,
+          fetchedWebSources,
+          finalText: directStreamText,
+          finalVisual: undefined,
+        });
+        onPartialText(directStreamText);
+        recordExchange(params.userId, params.userMessage, directStreamText, meta.finalVisual);
+        return {
+          text: directStreamText,
+          language: /[\u0900-\u097F]/.test(directStreamText) ? 'hi' : 'en',
+          visualContent: meta.finalVisual,
+          sourcesSummary: meta.finalSourcesSummary.length > 0 ? meta.finalSourcesSummary : undefined,
+          toolCalls: meta.toolCalls,
+        };
       }
 
       const fallback = handleDemoModeResponse(
@@ -2337,39 +2966,31 @@ export async function processAuraChatStream(
       }
     }
 
-    const textUrlsForSources =
-      finalVisual?.type !== 'link'
-        ? extractUrlsFromText(finalText).map((u) => ({
-            title: u.includes('uidai.gov.in')
-              ? 'myAadhaar / UIDAI Official Portal'
-              : u.replace(/^https?:\/\/(?:www\.)?([^/]+).*$/, '$1'),
-            url: u,
-          }))
-        : [];
-    const combinedCitations = [...citations];
-    for (const tu of textUrlsForSources) {
-      if (!combinedCitations.some((c) => c.url === tu.url)) {
-        combinedCitations.push(tu);
-      }
+    const overriddenStreamMain = applyLiveRefusalOrEmptyOverride(
+      liveStreamCtx,
+      finalText,
+      params.userMessage
+    );
+    if (overriddenStreamMain) {
+      finalText = overriddenStreamMain;
+      onPartialText(finalText);
     }
 
-    const sourcesSummary = buildSourceCardsFromCitations({
-      citations: combinedCitations,
-      fetchedSources: fetchedWebSources,
-      summaryText: finalText,
+    const meta = finalizeWebAndNewsMetadata({
+      liveNewsRes,
+      deepDiveRes,
+      weatherRes,
+      cricketRes,
+      marketRes,
+      fetchedWebSources,
+      citations,
+      finalText,
+      finalVisual,
+      toolCalls,
     });
-    if (sourcesSummary.length > 0) {
-      toolCalls = [...(toolCalls || []), ...(fetchedWebSources.length > 0 ? ['web_reader'] : ['web_search'])];
-      if (!finalVisual) {
-        finalVisual = {
-          type: 'sources',
-          title: sourcesSummary.some((s) => s.kind === 'youtube')
-            ? 'YouTube & Web Takeaways'
-            : 'Verified Web Sources',
-          sourcesSummary,
-        };
-      }
-    }
+    finalVisual = meta.finalVisual;
+    const finalSourcesSummary = meta.finalSourcesSummary;
+    toolCalls = meta.toolCalls;
 
     const savedNote = maybeAutoSaveStudyNote({
       userId: params.userId,
@@ -2388,7 +3009,7 @@ export async function processAuraChatStream(
       language: detectedLang,
       visualContent: finalVisual,
       citations: citations.length > 0 ? citations : undefined,
-      sourcesSummary: sourcesSummary.length > 0 ? sourcesSummary : undefined,
+      sourcesSummary: finalSourcesSummary.length > 0 ? finalSourcesSummary : undefined,
       followUps: followUps.length > 0 ? followUps : undefined,
       toolCalls,
       savedNote,
@@ -2421,7 +3042,7 @@ export async function processAuraChatStream(
 }
 
 async function runLiveChatFallback(
-  params: ChatParams,
+  params: ChatParams & { fetchedWebSources?: ExtractedWebPage[] },
   onPartialText?: (visibleText: string) => void
 ): Promise<{
   text: string;
@@ -2475,9 +3096,20 @@ Whenever sharing a diagram (state diagram, Turing machine, DFA/NFA, flowchart, s
     }
   }
 
+  const webContextLines =
+    Array.isArray(params.fetchedWebSources) && params.fetchedWebSources.length > 0
+      ? `\n[LIVE WEB & NEWS CONTEXT — JUST FETCHED NOW]\n${params.fetchedWebSources
+          .map((s) =>
+            s.error
+              ? `[Source URL: ${s.url}] Note: ${s.error}`
+              : `[${s.title} | ${s.url}]\n${(s.textContent || s.description || '').slice(0, 9000)}`
+          )
+          .join('\n\n')}\nIMPORTANT: Answer your friend's question directly using these exact verified current headlines/facts above warmly and conversationally (NEVER claim you lack real-time news access or tell them to check external news apps!).\n`
+      : '';
+
   const promptText = historyLines
-    ? `[Recent conversation:\n${historyLines}]${docSnippet}\nFriend asks: ${params.userMessage}`
-    : `${docSnippet}${params.userMessage}`;
+    ? `[Recent conversation:\n${historyLines}]${docSnippet}${webContextLines}\nFriend asks: ${params.userMessage}`
+    : `${docSnippet}${webContextLines}${params.userMessage}`;
 
   const visualTool = {
     functionDeclarations: [

@@ -177,7 +177,7 @@ function getUserAgentForHost(hostname: string): string {
   return 'Mozilla/5.0 (compatible; ModiStudyReader/1.0)';
 }
 
-async function fetchPublicTextSafe(
+export async function fetchPublicTextSafe(
   rawUrl: string,
   maxBytes = MAX_FETCH_BYTES,
   redirectsLeft = 4
@@ -583,7 +583,7 @@ export async function fetchWebOrYouTubeSummarySource(rawUrl: string): Promise<Ex
 
 export function detectWebOrUrlIntent(userMessage: string): boolean {
   if (extractUrlsFromText(userMessage).length > 0) return true;
-  return /\b(search|browse|look up|google|today|current|weather|stock|price|news|recent|latest|score|president|prime minister|live news|tech news|ai news|what happened|summarize link|summarize article|youtube|official\s+(?:site|website|portal|link|page)|portal|website|web\s*link|clickable\s+link|where\s+(?:can|to|do)\s+i|how\s+to\s+(?:update|apply|register|download|renew|check)|aadhaar|aadhar|uidai|myaadhaar|pan\s+card|passport|ration\s+card|voter\s+id|digilocker|parivahan)\b/i.test(
+  return /\b(search|browse|look up|google|today|current|weather|stock|price|news|recent|latest|score|president|prime minister|live news|tech news|ai news|what happened|happening\s+in|going\s+on\s+in|breaking|headlines|current\s+affairs|situation\s+in|updates?\s+(?:from|in|on)|ipl|sensex|nifty|summarize link|summarize article|youtube|official\s+(?:site|website|portal|link|page)|portal|website|web\s*link|clickable\s+link|where\s+(?:can|to|do)\s+i|how\s+to\s+(?:update|apply|register|download|renew|check)|aadhaar|aadhar|uidai|myaadhaar|pan\s+card|passport|ration\s+card|voter\s+id|digilocker|parivahan)\b|ताज़ा|खबर|खबरें|समाचार|न्यूज़/i.test(
     userMessage || ''
   );
 }
@@ -1732,4 +1732,302 @@ export async function resolveRealPhotoFromWeb({
     error: `I couldn't find a publicly downloadable real photo for "${cleanQuery}" right now.`,
   };
 }
+
+export interface LiveNewsArticle {
+  title: string;
+  url: string;
+  publisher: string;
+  domain: string;
+  publishedAt: string;
+  snippet?: string;
+  relatedAngles?: string[];
+}
+
+export interface LiveNewsResult {
+  ok: boolean;
+  editionLabel: string;
+  feedUrl: string;
+  articles: LiveNewsArticle[];
+  extractedPage?: ExtractedWebPage;
+  sourcesSummary: SourceSummaryItem[];
+}
+
+const liveNewsCache = new Map<string, { expiresAt: number; result: LiveNewsResult }>();
+const LIVE_NEWS_CACHE_TTL_MS = 3 * 60 * 1000;
+
+export function detectNewsIntent(userMessage: string): boolean {
+  const text = (userMessage || '').trim();
+  if (!text) return false;
+  const lower = text.toLowerCase();
+  if (
+    /\b(write\s+(?:python|code|script|a\s+program)|diagram|flowchart|turing|solve\s+\d|quiz\s+me|flashcards?)\b/i.test(
+      lower
+    ) ||
+    /^(?:show|get|fetch|find|generate|create|make)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+)?(?:real\s+)?(?:photo|photograph|picture|image|pic)\b/i.test(
+      lower
+    ) ||
+    /\b(weather|forecast|temperature|humidity|cricket\s+score|ipl\s+score|live\s+score|match\s+score|sensex|nifty|bank\s*nifty|stock\s+market|share\s+price|stock\s+price|usd\s+to\s+inr|exchange\s+rate|deep\s+dive|deeper\s+breakdown|summarize\s+(?:headline|story|article)|headline\s*#?\d|story\s*#?\d)\b|मौसम|तापमान|क्रिकेट|सेंसेक्स|निफ्टी/i.test(
+      text
+    )
+  ) {
+    return false;
+  }
+
+  return /\b(news|headlines|top\s+stories|breaking|current\s+(?:events?|affairs?|updates?|news|situation|happenings?)|latest\s+(?:in|from|on|about|updates?|stories|happenings?)|happening\s+(?:in|around)|going\s+on\s+in|what(?:'s|\s+is)\s+new\s+(?:in|around)|what\s+happened\s+(?:in|today)|situation\s+in|updates?\s+(?:in|from|on|about)\s+[a-z]{3,})\b|ताज़ा\s*खबर|ताजा\s*खबर|खबरें|समाचार|न्यूज़|आज\s+की\s+खबर/i.test(
+    text
+  );
+}
+
+export function unwrapXmlCdata(raw: string): string {
+  const trimmed = (raw || '').trim();
+  const cdata = trimmed.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i);
+  return decodeHtmlEntities(cdata ? cdata[1] : trimmed).replace(/\s+/g, ' ').trim();
+}
+
+function buildNewsFeedConfig(userMessage: string): {
+  feedUrl: string;
+  editionLabel: string;
+  cacheKey: string;
+} {
+  const raw = (userMessage || '').trim();
+  const lower = raw.toLowerCase();
+  const hasDevanagari = /[\u0900-\u097F]/.test(raw);
+
+  // Extract country/topic keywords by stripping conversational filler (English + Hindi)
+  const topicQuery = raw
+    .replace(/^(?:hey\s+)?(?:modi|aura|assistant)[,\s]*/i, '')
+    .replace(
+      /\b(?:can\s+you|could\s+you|would\s+you|please|tell\s+me|give\s+me|show\s+me|get\s+me|what(?:'s|\s+is)|what\s+are|anything|something|happening|going\s+on|current|latest|today(?:'s)?|recent|breaking|live|top|headlines|news|updates?|events?|affairs|situation|around|the|world|right\s+now|today|new|in|from|about|on|or|any|other|countries)\b/gi,
+      ' '
+    )
+    .replace(
+      /(?:^|\s)(?:ताज़ा|ताजा|ताज़े|खबरें|खबर|समाचार|न्यूज़|आज|की|के|को|का|में|से|बताइए|बताओ|बताएं|बताइये|सुनाइए|सुनाओ|दिखाइए|दिखाओ|क्या|हो|चल|रहा|रही|रहे|है|हैं|कुछ|मुख्य|बड़ी|अभी|देश|दुनिया|भारत)(?=\s|$|[?!.,])/g,
+      ' '
+    )
+    .replace(/[?!.,"'()[\]]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Check if the query specifically targets broad top stories by region
+  const mentionsIndia = /\b(india|indian|bharat)\b|भारत/i.test(raw);
+  const mentionsUs = /\b(usa|u\.s\.a?\.|united\s+states|america|american)\b/i.test(raw);
+  const mentionsUk = /\b(uk|u\.k\.|united\s+kingdom|britain|british|england)\b/i.test(raw);
+  const mentionsAustralia = /\b(australia|australian)\b/i.test(raw);
+  const mentionsCanada = /\b(canada|canadian)\b/i.test(raw);
+  const mentionsWorldBroad = /\b(world|global|international|other\s+countries)\b/i.test(raw);
+
+  if (mentionsIndia && (!topicQuery || /^india$/i.test(topicQuery))) {
+    const hl = hasDevanagari ? 'hi' : 'en-IN';
+    const ceid = hasDevanagari ? 'IN:hi' : 'IN:en';
+    return {
+      feedUrl: `https://news.google.com/rss?hl=${hl}&gl=IN&ceid=${ceid}`,
+      editionLabel: 'India Top News',
+      cacheKey: `india:${ceid}`,
+    };
+  }
+
+  if (mentionsUs && (!topicQuery || /^(?:usa|us|united states|america)$/i.test(topicQuery))) {
+    return {
+      feedUrl: 'https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en',
+      editionLabel: 'United States Top News',
+      cacheKey: 'us:top',
+    };
+  }
+
+  if (mentionsUk && (!topicQuery || /^(?:uk|united kingdom|britain|england)$/i.test(topicQuery))) {
+    return {
+      feedUrl: 'https://news.google.com/rss?hl=en-GB&gl=GB&ceid=GB:en',
+      editionLabel: 'United Kingdom Top News',
+      cacheKey: 'uk:top',
+    };
+  }
+
+  if (mentionsAustralia && (!topicQuery || /^australia$/i.test(topicQuery))) {
+    return {
+      feedUrl: 'https://news.google.com/rss?hl=en-AU&gl=AU&ceid=AU:en',
+      editionLabel: 'Australia Top News',
+      cacheKey: 'au:top',
+    };
+  }
+
+  if (mentionsCanada && (!topicQuery || /^canada$/i.test(topicQuery))) {
+    return {
+      feedUrl: 'https://news.google.com/rss?hl=en-CA&gl=CA&ceid=CA:en',
+      editionLabel: 'Canada Top News',
+      cacheKey: 'ca:top',
+    };
+  }
+
+  if (topicQuery && topicQuery.length >= 2) {
+    const useIndiaEdition =
+      mentionsIndia ||
+      /\b(bengaluru|bangalore|mumbai|delhi|chennai|hyderabad|kolkata|pune|ahmedabad|jaipur|lucknow|kochi|patna|karnataka|kerala|tamil|maharashtra|gujarat|rajasthan|punjab|bihar|telangana|andhra|parliament|lok\s+sabha|narendra\s+modi|isro|drdo|rbi|sebi|ipl|bcci|sensex|nifty|rupee)\b/i.test(
+        lower
+      );
+    const hl = hasDevanagari ? 'hi' : useIndiaEdition ? 'en-IN' : 'en-US';
+    const gl = useIndiaEdition ? 'IN' : 'US';
+    const ceid = hasDevanagari ? 'IN:hi' : useIndiaEdition ? 'IN:en' : 'US:en';
+    const searchStr = `${topicQuery} news`;
+    return {
+      feedUrl: `https://news.google.com/rss/search?q=${encodeURIComponent(searchStr)}&hl=${hl}&gl=${gl}&ceid=${ceid}`,
+      editionLabel: `Latest News: ${topicQuery}`,
+      cacheKey: `search:${ceid}:${topicQuery.toLowerCase()}`,
+    };
+  }
+
+  if (mentionsWorldBroad) {
+    return {
+      feedUrl: 'https://news.google.com/rss/search?q=world+news+today&hl=en-US&gl=US&ceid=US:en',
+      editionLabel: 'World Top News',
+      cacheKey: 'world:top',
+    };
+  }
+
+  return {
+    feedUrl: 'https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en',
+    editionLabel: 'Top Headlines',
+    cacheKey: 'default:india',
+  };
+}
+
+export async function fetchLiveNewsSources(userMessage: string): Promise<LiveNewsResult> {
+  const { feedUrl, editionLabel, cacheKey } = buildNewsFeedConfig(userMessage);
+  const cached = liveNewsCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now() && cached.result.ok) {
+    return cached.result;
+  }
+
+  const res = await fetchPublicTextSafe(feedUrl, 500_000, 3);
+  if (!res.ok) {
+    return {
+      ok: false,
+      editionLabel,
+      feedUrl,
+      articles: [],
+      sourcesSummary: [],
+    };
+  }
+
+  const articles: LiveNewsArticle[] = [];
+  const itemRegex = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = itemRegex.exec(res.text)) !== null && articles.length < 15) {
+    const block = match[1];
+    const rawTitle = block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
+    const rawLink = block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '';
+    const rawPubDate = block.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || '';
+    const rawDesc = block.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '';
+    const sourceMatch = block.match(/<source\b([^>]*)>([\s\S]*?)<\/source>/i);
+    const sourceUrlAttr = sourceMatch?.[1]?.match(/url\s*=\s*["']([^"']+)["']/i)?.[1] || '';
+    const rawPublisher = sourceMatch?.[2] || '';
+
+    let title = unwrapXmlCdata(rawTitle);
+    const link = unwrapXmlCdata(rawLink);
+    const publisher = unwrapXmlCdata(rawPublisher) || 'Google News';
+    const pubDate = unwrapXmlCdata(rawPubDate);
+
+    // Extract related story angles from Google News RSS HTML <description>
+    const decodedDescHtml = rawDesc
+      .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, '$1')
+      .trim();
+    const relatedAngles: string[] = [];
+    const liMatches = decodedDescHtml.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi);
+    for (const lm of liMatches) {
+      const cleanedAngle = decodeHtmlEntities(lm[1].replace(/<[^>]+>/g, ' '))
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleanedAngle && cleanedAngle.length > 15 && relatedAngles.length < 4) {
+        relatedAngles.push(cleanedAngle);
+      }
+    }
+
+    if (!title || !link) continue;
+    try {
+      const parsedLink = new URL(link);
+      if (parsedLink.protocol !== 'http:' && parsedLink.protocol !== 'https:') continue;
+    } catch {
+      continue;
+    }
+
+    if (publisher && title.endsWith(` - ${publisher}`)) {
+      title = title.slice(0, -(` - ${publisher}`).length).trim();
+    }
+
+    let domain = 'news.google.com';
+    if (sourceUrlAttr) {
+      try {
+        domain = new URL(sourceUrlAttr).hostname.replace(/^www\./, '');
+      } catch {}
+    }
+
+    const secondaryAngle = relatedAngles.find((r) => !r.toLowerCase().includes(title.slice(0, 24).toLowerCase()));
+
+    articles.push({
+      title,
+      url: link,
+      publisher,
+      domain,
+      publishedAt: pubDate || new Date().toUTCString(),
+      snippet: secondaryAngle,
+      relatedAngles,
+    });
+  }
+
+  articles.sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
+  const topArticles = articles.slice(0, 7);
+
+  if (topArticles.length === 0) {
+    return {
+      ok: false,
+      editionLabel,
+      feedUrl,
+      articles: [],
+      sourcesSummary: [],
+    };
+  }
+
+  const lines = topArticles.map(
+    (a, i) => `${i + 1}. "${a.title}" — ${a.publisher} (${a.publishedAt}) | URL: ${a.url}`
+  );
+
+  const extractedPage: ExtractedWebPage = {
+    url: feedUrl,
+    domain: 'news.google.com',
+    title: editionLabel,
+    kind: 'article',
+    textContent: `LIVE NEWS HEADLINES (${editionLabel}, fetched ${new Date().toUTCString()}):\n${lines.join('\n')}`,
+    takeaways: topArticles.slice(0, 4).map((a) => `${a.title} (${a.publisher})`),
+  };
+
+  const sourcesSummary: SourceSummaryItem[] = topArticles.slice(0, 5).map((a) => ({
+    title: a.title,
+    url: a.url,
+    domain: a.domain,
+    authorOrChannel: `${a.publisher} · ${a.publishedAt.replace(/\s+\+\d{4}$/, '').replace(/\s+GMT$/, ' UTC')}`,
+    kind: 'article',
+    takeaways: [],
+    snippet: a.snippet,
+  }));
+
+  const result: LiveNewsResult = {
+    ok: true,
+    editionLabel,
+    feedUrl,
+    articles: topArticles,
+    extractedPage,
+    sourcesSummary,
+  };
+
+  if (liveNewsCache.size >= 40) {
+    const oldest = liveNewsCache.keys().next().value;
+    if (oldest !== undefined) liveNewsCache.delete(oldest);
+  }
+  liveNewsCache.set(cacheKey, {
+    expiresAt: Date.now() + LIVE_NEWS_CACHE_TTL_MS,
+    result,
+  });
+
+  return result;
+}
+
 

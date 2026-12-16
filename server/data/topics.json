@@ -101,5 +101,19 @@
       "lastStudied": "2026-12-05T11:19:59.873Z",
       "needsRevision": true
     }
+  ],
+  "__verify_e2e__": [
+    {
+      "topic": "Binary Trees",
+      "category": "General",
+      "level": "needs_practice",
+      "questionsAttempted": 1,
+      "correct": 1,
+      "commonMistakes": [
+        "Binary Tree Properties"
+      ],
+      "lastStudied": "2026-12-08T09:13:46.871Z",
+      "needsRevision": true
+    }
   ]
 }

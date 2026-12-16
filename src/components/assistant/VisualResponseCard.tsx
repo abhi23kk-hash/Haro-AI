@@ -18,7 +18,9 @@ import {
   Eye,
   Loader2,
   ShieldCheck,
-  X
+  X,
+  ClipboardList,
+  ArrowRight,
 } from 'lucide-react';
 import { VisualContentData } from '../../types';
 import { ImageArtifactCard } from './ImageArtifactCard';
@@ -28,6 +30,10 @@ import { UniversalVisualizerCard } from './UniversalVisualizerCard';
 import { QuizFlashcardCard } from './QuizFlashcardCard';
 import { SourceSummaryCard } from './SourceSummaryCard';
 import { ClarificationCard } from './ClarificationCard';
+import { CricketScoreCard, MarketTickerCard, WeatherCard } from './LivePulseCards';
+import { ExamSetupCard } from './ExamSetupCard';
+import { ExamTestCard } from './ExamTestCard';
+import type { ExamSetupConfig, SavedExamTest } from '../../types';
 
 interface VisualResponseCardProps {
   content: VisualContentData;
@@ -44,6 +50,13 @@ interface VisualResponseCardProps {
   onSpeakText?: (text: string) => void;
   onRequestCustomSimulation?: (promptText: string) => void;
   onSubmitClarification?: (resolvedQuery: string, isCustomInput?: boolean) => void;
+  onExamTestGenerated?: (test: SavedExamTest, introText: string) => void;
+  onSavedTestsChanged?: () => void;
+  onOpenSavedTest?: (test: SavedExamTest) => void;
+  onOpenExamStudio?: (
+    view: 'setup' | 'test',
+    payload: { setup?: ExamSetupConfig; test?: SavedExamTest; title?: string }
+  ) => void;
 }
 
 export const VisualResponseCard: React.FC<VisualResponseCardProps> = ({
@@ -55,6 +68,10 @@ export const VisualResponseCard: React.FC<VisualResponseCardProps> = ({
   onSpeakText,
   onRequestCustomSimulation,
   onSubmitClarification,
+  onExamTestGenerated,
+  onSavedTestsChanged,
+  onOpenSavedTest,
+  onOpenExamStudio,
 }) => {
   const [copied, setCopied] = useState(false);
   
@@ -688,6 +705,115 @@ export const VisualResponseCard: React.FC<VisualResponseCardProps> = ({
         clarification={content.clarification}
         title={content.title}
         onSubmitClarification={onSubmitClarification}
+      />
+    );
+  }
+
+  // 13. Live Weather Forecast Card
+  if (content.type === 'weather' && content.weatherData) {
+    return (
+      <WeatherCard
+        data={content.weatherData}
+        onFollowUp={onRequestCustomSimulation}
+      />
+    );
+  }
+
+  // 14. Live Cricket Scoreboard Card
+  if (content.type === 'cricket' && content.cricketData) {
+    return (
+      <CricketScoreCard
+        data={content.cricketData}
+        onFollowUp={onRequestCustomSimulation}
+      />
+    );
+  }
+
+  // 15. Live Market & Stock Ticker Card
+  if (content.type === 'market' && content.marketData) {
+    return (
+      <MarketTickerCard
+        data={content.marketData}
+        onFollowUp={onRequestCustomSimulation}
+      />
+    );
+  }
+
+  // 16. Interactive Exam Test Configuration Launcher / Card
+  if (content.type === 'exam_setup' && content.examSetup) {
+    if (onOpenExamStudio) {
+      return (
+        <div className="w-full my-2.5 rounded-xl border border-cyan-500/35 bg-[#0D182E] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span>Test Setup Ready</span>
+            </div>
+            <div className="text-sm font-semibold text-slate-100 truncate">
+              {content.title || content.examSetup.topic}
+            </div>
+            <div className="text-xs text-slate-400">
+              {content.examSetup.examFocus} · Choose 0–10 questions across MCQ, Answer the Following, Algorithm, Pseudocode &amp; Code
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenExamStudio('setup', { setup: content.examSetup, title: content.title })
+            }
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Configure &amp; Start Test</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      );
+    }
+    return (
+      <ExamSetupCard
+        setup={content.examSetup}
+        title={content.title}
+        onTestGenerated={onExamTestGenerated}
+        onSavedTestsChanged={onSavedTestsChanged}
+        onOpenFollowUpTest={onOpenSavedTest}
+      />
+    );
+  }
+
+  // 17. Interactive Universal Exam & Interview Test Launcher / Card
+  if (content.type === 'exam_test' && content.examTest) {
+    if (onOpenExamStudio) {
+      const t = content.examTest;
+      const maxMarks = (t.questions || []).reduce((s, q) => s + (q.metadata?.marks || 5), 0);
+      return (
+        <div className="w-full my-2.5 rounded-xl border border-cyan-500/35 bg-[#0D182E] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span>Exam &amp; Interview Test</span>
+            </div>
+            <div className="text-sm font-semibold text-slate-100 truncate">{t.title}</div>
+            <div className="text-xs text-slate-400 font-mono tabular-nums">
+              {t.examFocus} · {t.questions.length} Qs · {maxMarks} Marks
+              {t.attempts?.length > 0 ? ` · ${t.attempts.length} saved attempt${t.attempts.length === 1 ? '' : 's'}` : ''}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenExamStudio('test', { test: t, title: t.title })}
+            className="min-h-[40px] px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Open Full-Page Test &amp; Answer</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      );
+    }
+    return (
+      <ExamTestCard
+        test={content.examTest}
+        onSavedTestsChanged={onSavedTestsChanged}
+        onOpenFollowUpTest={onOpenSavedTest}
       />
     );
   }

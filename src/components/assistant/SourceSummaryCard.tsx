@@ -48,6 +48,9 @@ export const SourceSummaryCard: React.FC<SourceSummaryCardProps> = ({
                   rel="noopener noreferrer"
                   className="text-xs sm:text-sm font-semibold text-cyan-300 hover:text-cyan-200 hover:underline inline-flex items-center gap-1.5 leading-snug"
                 >
+                  <span className="text-[11px] font-mono text-slate-400 tabular-nums shrink-0">
+                    #{idx + 1}
+                  </span>
                   {src.kind === 'youtube' ? (
                     <PlaySquare className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                   ) : src.kind === 'article' ? (
@@ -70,7 +73,7 @@ export const SourceSummaryCard: React.FC<SourceSummaryCardProps> = ({
                   onClick={() =>
                     onFollowUp(`Give me a deeper breakdown of key takeaways from ${src.title || src.url}`)
                   }
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium shrink-0 cursor-pointer transition"
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition"
                 >
                   Deep Dive
                 </button>

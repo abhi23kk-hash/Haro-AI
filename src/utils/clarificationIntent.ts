@@ -180,6 +180,14 @@ export function detectUnderspecifiedQuery(
     return { needsClarification: false, replyText: '' };
   }
 
+  // Never block universal exam/test requests — examEngine decides whether to ask for counts or generate immediately
+  if (
+    /\b(test|exam|mock\s+test|vtu|gate|kcet|jee|neet|upsc|mcqs?|answer\s+the\s+following|pseudocode)\b/i.test(lower) &&
+    /\b(prepare|create|make|generate|build|give|take|start|practice|show|my\s+saved|saved|retry|topic|on|for|test)\b/i.test(lower)
+  ) {
+    return { needsClarification: false, replyText: '' };
+  }
+
   const hasRecentArtifact = recentMessages.some(
     (m) => m.role === 'assistant' && Boolean(m.visualContent)
   );

@@ -35,6 +35,20 @@ export interface ConversationArtifacts {
     title: string;
     diagramCode: string;
   };
+  lastNewsArticles?: {
+    editionLabel: string;
+    updatedAt: string;
+    articles: Array<{
+      index: number;
+      title: string;
+      url: string;
+      publisher: string;
+      domain: string;
+      publishedAt: string;
+      snippet?: string;
+      relatedAngles?: string[];
+    }>;
+  };
   lastTopic?: string;
 }
 
@@ -128,6 +142,25 @@ export function recordExchange(
         title: visualContent.title || 'State Diagram',
         diagramCode: visualContent.diagramCode,
       };
+    } else if (visualContent.type === 'sources' && Array.isArray(visualContent.sourcesSummary) && visualContent.sourcesSummary.length > 0) {
+      const existing = session.artifacts.lastNewsArticles;
+      const incomingFirstUrl = visualContent.sourcesSummary[0]?.url;
+      const alreadyRecordedSameFeed = existing && existing.articles[0]?.url === incomingFirstUrl && existing.articles.length >= visualContent.sourcesSummary.length;
+      if (!alreadyRecordedSameFeed) {
+        session.artifacts.lastNewsArticles = {
+          editionLabel: visualContent.title || 'Latest News',
+          updatedAt: new Date().toISOString(),
+          articles: visualContent.sourcesSummary.map((s: any, idx: number) => ({
+            index: idx + 1,
+            title: String(s.title || s.domain || `Headline ${idx + 1}`),
+            url: String(s.url || ''),
+            publisher: String(s.authorOrChannel || s.domain || 'News'),
+            domain: String(s.domain || ''),
+            publishedAt: new Date().toUTCString(),
+            snippet: typeof s.snippet === 'string' ? s.snippet : undefined,
+          })),
+        };
+      }
     }
   }
 
@@ -173,6 +206,38 @@ export function recordExchange(
   }
 }
 
+export function recordNewsArticlesForUser(
+  userId: string,
+  editionLabel: string,
+  articles: Array<{
+    title: string;
+    url: string;
+    publisher: string;
+    domain: string;
+    publishedAt: string;
+    snippet?: string;
+    relatedAngles?: string[];
+  }>
+) {
+  if (!articles || articles.length === 0) return;
+  const session = getOrCreateSessionMemory(userId);
+  session.lastUpdated = Date.now();
+  session.artifacts.lastNewsArticles = {
+    editionLabel,
+    updatedAt: new Date().toISOString(),
+    articles: articles.slice(0, 7).map((a, idx) => ({
+      index: idx + 1,
+      title: a.title,
+      url: a.url,
+      publisher: a.publisher,
+      domain: a.domain,
+      publishedAt: a.publishedAt,
+      snippet: a.snippet,
+      relatedAngles: a.relatedAngles,
+    })),
+  };
+}
+
 /**
  * Contextual Reference Resolution:
  * Analyzes the user's prompt for pronoun references ("it", "that", "again", "repeat", "open it")
@@ -190,7 +255,8 @@ export function resolveConversationReferences(
     | 'REPEAT_TRANSLATION'
     | 'MODIFY_CODE'
     | 'GENERATE_IMAGE'
-    | 'REFINE_DIAGRAM';
+    | 'REFINE_DIAGRAM'
+    | 'NEWS_DEEP_DIVE';
 } {
   const session = getOrCreateSessionMemory(userId);
   const lower = (userMessage || '').toLowerCase().trim();
@@ -334,9 +400,16 @@ export function buildMemoryContextPrompt(userId: string): string {
   if (art.lastTable) {
     activeArtifacts.push(`- Active Comparison Table: "${art.lastTable.title || 'Table'}" (${art.lastTable.headers.join(' vs ')})`);
   }
+  if (art.lastNewsArticles && art.lastNewsArticles.articles.length > 0) {
+    const newsList = art.lastNewsArticles.articles
+      .slice(0, 5)
+      .map((a) => `  #${a.index}: "${a.title}" (${a.publisher})`)
+      .join('\n');
+    activeArtifacts.push(`- Recent News Headlines (${art.lastNewsArticles.editionLabel}):\n${newsList}`);
+  }
 
   if (activeArtifacts.length > 0) {
-    parts.push(`CURRENT ACTIVE CONVERSATION ARTIFACTS (Resolve pronouns like "it", "that", "repeat", "open it", "modify it" using these):\n${activeArtifacts.join('\n')}`);
+    parts.push(`CURRENT ACTIVE CONVERSATION ARTIFACTS (Resolve pronouns like "it", "that", "repeat", "open it", "modify it", "headline 2", "story 1" using these):\n${activeArtifacts.join('\n')}`);
   }
 
   return parts.join('\n\n');

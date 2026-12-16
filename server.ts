@@ -25,8 +25,30 @@ import {
   isDemoMode,
 } from "./server/gemini.ts";
 import { generateAdaptiveQuiz, recordQuizOutcome } from "./server/quizEngine.ts";
+import {
+  generateExamTest,
+  generateSimilarQuestionsFromItem,
+  normalizeExamCounts,
+  validateExamAnswerWithAI,
+} from "./server/examEngine.ts";
 import { createLiveRelayWss } from "./server/liveRelay.ts";
+import { detectNewsIntent, fetchLiveNewsSources } from "./server/webReader.ts";
+import {
+  buildDirectCricketReply,
+  buildDirectMarketReply,
+  buildDirectWeatherReply,
+  detectCricketIntent,
+  detectMarketIntent,
+  detectWeatherIntent,
+  fetchLiveCricketScores,
+  fetchLiveMarketData,
+  fetchLiveWeather,
+} from "./server/liveWidgets.ts";
 import { prepareTextForSpeech } from "./src/utils/speechSanitizer.ts";
+import {
+  ensureFeaturesReportPdfFile,
+  generateFeaturesReportPdfBuffer,
+} from "./server/featuresReportPdf.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -349,20 +371,39 @@ async function runGroundedSearchQuery(
   ai: GoogleGenAI,
   query: string
 ): Promise<{ answer: string; sources: GroundingSource[] }> {
-  const response = await ai.models.generateContent({
-    model: "gemini-4-hydrogen",
-    contents: query,
-    config: {
-      systemInstruction:
-        "Answer accurately and thoroughly in a warm, friendly conversational tone using Google Search results with no markdown.",
-      tools: [{ googleSearch: {} }],
-    },
-  });
+  const newsPromise = detectNewsIntent(query)
+    ? fetchLiveNewsSources(query)
+    : Promise.resolve(null);
 
-  const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-  const sources = extractGroundingSources(chunks);
-  const answer = (response.text ?? "").trim() || "I found information on that topic.";
-  return { answer, sources };
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-4-hydrogen",
+      contents: query,
+      config: {
+        systemInstruction:
+          "Answer accurately and thoroughly in a warm, friendly conversational tone using Google Search results with no markdown.",
+        tools: [{ googleSearch: {} }],
+      },
+    });
+
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
+    const sources = extractGroundingSources(chunks);
+    const answer = (response.text ?? "").trim() || "I found information on that topic.";
+    return { answer, sources };
+  } catch (err) {
+    const liveNews = await newsPromise;
+    if (liveNews?.ok && liveNews.articles.length > 0) {
+      const spokenSummary = liveNews.articles
+        .slice(0, 4)
+        .map((a) => `${a.title}, reported by ${a.publisher}`)
+        .join(". ");
+      return {
+        answer: `Here are the latest ${liveNews.editionLabel} headlines: ${spokenSummary}.`,
+        sources: liveNews.articles.slice(0, 6).map((a) => ({ title: a.title, uri: a.url })),
+      };
+    }
+    throw err;
+  }
 }
 
 function getTimeOfDay(): string {
@@ -377,9 +418,31 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: "25mb" }));
 
+  void ensureFeaturesReportPdfFile(__dirname).catch((err) => {
+    console.warn("[ReportPDF] Could not prebuild static PDF:", err instanceof Error ? err.message : String(err));
+  });
+
   // ===========================================================================
   // AURA AI + HARO UNIFIED API ROUTES
   // ===========================================================================
+
+  app.get("/api/features-report.pdf", async (req, res) => {
+    try {
+      const pdfBuffer = await generateFeaturesReportPdfBuffer();
+      const isDownload = req.query.download === "1" || req.query.download === "true";
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `${isDownload ? "attachment" : "inline"}; filename="Haro_App_Features_Report.pdf"`
+      );
+      res.setHeader("Cache-Control", "no-cache");
+      res.send(pdfBuffer);
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : "Failed to generate PDF report",
+      });
+    }
+  });
 
   app.get("/api/health", (_req, res) => {
     res.json({
@@ -431,35 +494,32 @@ async function startServer() {
     return res.json({ user });
   });
 
-  // General Greeting (Order 2: Hindi Good Morning/Time greeting first, then Hindi tagline)
+  // General Greeting (Hindi opening Namaskar tagline + helpful prompt)
   app.get("/api/greeting", (req, res) => {
     const parsedHour = parseInt(String(req.query.hour ?? ""), 10);
     const clientHour = Number.isFinite(parsedHour) ? parsedHour : new Date().getHours();
 
     let timeOfDay = "day";
-    let hindiGreeting = "नमस्कार!";
     if (clientHour >= 5 && clientHour < 12) {
       timeOfDay = "morning";
-      hindiGreeting = "सुप्रभात!";
     } else if (clientHour >= 12 && clientHour < 17) {
       timeOfDay = "afternoon";
-      hindiGreeting = "शुभ दोपहर!";
     } else if (clientHour >= 17 && clientHour < 21) {
       timeOfDay = "evening";
-      hindiGreeting = "शुभ संध्या!";
     } else {
       timeOfDay = "night";
-      hindiGreeting = "नमस्कार!";
     }
 
-    const tagline = "मेरे भारतवासियों, आज मैं आपसे कुछ कहना चाहता हूँ…";
-    const spokenGreeting = `${hindiGreeting} ${tagline}`;
+    const hindiGreeting = "नमस्कार!";
+    const tagline = "मेरे प्यारे भारतवासियों! आज मैं आपसे कुछ कहना चाहता हूँ…";
+    const followUpLine = "तो बताइए, आज आप क्या जानना चाहते हैं? मैं आपकी मदद कैसे कर सकता हूँ?";
+    const spokenGreeting = `${hindiGreeting} ${tagline} ${followUpLine}`;
 
     res.json({
       hindiGreeting,
       tagline,
       spokenGreeting,
-      greeting: `${spokenGreeting}\n\nबताइए, आज हम किस विषय पर बात करें?`,
+      greeting: `${hindiGreeting} ${tagline}\n${followUpLine}`,
       language: "hi-IN",
       name: "",
       timeOfDay,
@@ -935,6 +995,134 @@ async function startServer() {
     }
   });
 
+  // Universal Exam & Interview Test Studio Endpoints
+  app.get("/api/tests", (req, res) => {
+    const userId = (typeof req.query.userId === "string" && req.query.userId.trim()) || "default";
+    return res.json({ success: true, tests: storage.getUserTests(userId) });
+  });
+
+  app.get("/api/tests/:id", (req, res) => {
+    const userId = (typeof req.query.userId === "string" && req.query.userId.trim()) || "default";
+    const test = storage.getTestById(userId, req.params.id);
+    if (!test) {
+      return res.status(404).json({ success: false, error: "Saved test not found" });
+    }
+    return res.json({ success: true, test });
+  });
+
+  app.delete("/api/tests/:id", (req, res) => {
+    const userId = (typeof req.query.userId === "string" && req.query.userId.trim()) || "default";
+    const deleted = storage.deleteExamTest(userId, req.params.id);
+    return res.json({ success: deleted });
+  });
+
+  app.post("/api/tests/generate", async (req, res) => {
+    try {
+      const userId =
+        typeof req.body?.userId === "string" && req.body.userId.trim() ? req.body.userId.trim() : "default";
+      const topic = typeof req.body?.topic === "string" ? req.body.topic.trim() : "";
+      const examFocus =
+        typeof req.body?.examFocus === "string" && req.body.examFocus.trim()
+          ? req.body.examFocus.trim()
+          : "Universal (Exam & Interview)";
+      const counts = normalizeExamCounts(req.body?.counts || {});
+      const { introText, test } = await generateExamTest({
+        client: getSharedGeminiClient(),
+        userId,
+        topic: topic || "Core Computer Science",
+        examFocus,
+        counts,
+      });
+      return res.json({ success: true, introText, test });
+    } catch (err: unknown) {
+      return res.status(500).json({
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to generate exam test",
+      });
+    }
+  });
+
+  app.post("/api/tests/validate", async (req, res) => {
+    try {
+      const userId =
+        typeof req.body?.userId === "string" && req.body.userId.trim() ? req.body.userId.trim() : "default";
+      const topic = typeof req.body?.topic === "string" ? req.body.topic.trim() : "Core Concepts";
+      const question = req.body?.question;
+      const userAnswer = typeof req.body?.userAnswer === "string" ? req.body.userAnswer : "";
+      if (!question || typeof question !== "object") {
+        return res.status(400).json({ success: false, error: "Question object is required." });
+      }
+      const validation = await validateExamAnswerWithAI({
+        client: getSharedGeminiClient(),
+        userId,
+        topic,
+        question,
+        userAnswer,
+      });
+      return res.json({ success: true, validation });
+    } catch (err: unknown) {
+      return res.status(500).json({
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to validate answer",
+      });
+    }
+  });
+
+  app.post("/api/tests/more-like-this", async (req, res) => {
+    try {
+      const userId =
+        typeof req.body?.userId === "string" && req.body.userId.trim() ? req.body.userId.trim() : "default";
+      const testId = typeof req.body?.testId === "string" ? req.body.testId.trim() : undefined;
+      const baseQuestion = req.body?.baseQuestion;
+      const count = typeof req.body?.count === "number" ? req.body.count : 1;
+      if (!baseQuestion || typeof baseQuestion !== "object") {
+        return res.status(400).json({ success: false, error: "baseQuestion is required." });
+      }
+      const result = await generateSimilarQuestionsFromItem({
+        client: getSharedGeminiClient(),
+        userId,
+        testId,
+        baseQuestion,
+        count,
+      });
+      return res.json({ success: true, ...result });
+    } catch (err: unknown) {
+      return res.status(500).json({
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to generate similar questions",
+      });
+    }
+  });
+
+  app.post("/api/tests/attempt", (req, res) => {
+    try {
+      const userId =
+        typeof req.body?.userId === "string" && req.body.userId.trim() ? req.body.userId.trim() : "default";
+      const testId = typeof req.body?.testId === "string" ? req.body.testId.trim() : "";
+      const attempt = req.body?.attempt;
+      if (!testId || !attempt || typeof attempt !== "object") {
+        return res.status(400).json({ success: false, error: "testId and attempt payload are required." });
+      }
+      const updated = storage.recordExamAttempt(userId, testId, {
+        attemptId: typeof attempt.attemptId === "string" ? attempt.attemptId : `att_${Date.now()}`,
+        attemptedAt: typeof attempt.attemptedAt === "string" ? attempt.attemptedAt : new Date().toISOString(),
+        totalQuestions: Number(attempt.totalQuestions) || 0,
+        answeredCount: Number(attempt.answeredCount) || 0,
+        scoreAwarded: Number(attempt.scoreAwarded) || 0,
+        totalMarks: Number(attempt.totalMarks ?? attempt.maxMarks) || 0,
+      });
+      if (!updated) {
+        return res.status(404).json({ success: false, error: "Test not found" });
+      }
+      return res.json({ success: true, test: updated });
+    } catch (err: unknown) {
+      return res.status(500).json({
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to save test attempt",
+      });
+    }
+  });
+
   // Memory endpoints
   app.get("/api/memory", (req, res) => {
     const userId = (typeof req.query.userId === "string" && req.query.userId) || "user_abhishek";
@@ -1242,21 +1430,61 @@ async function startServer() {
 
       emit({ type: "transcript", text: transcript });
 
+      const needsWeather = detectWeatherIntent(transcript);
+      const needsCricket = !needsWeather && detectCricketIntent(transcript);
+      const needsMarket = !needsWeather && !needsCricket && detectMarketIntent(transcript);
+      const needsLiveNews = !needsWeather && !needsCricket && !needsMarket && detectNewsIntent(transcript);
+
+      const [liveWeather, liveCricket, liveMarket, liveNews] = await Promise.all([
+        needsWeather ? fetchLiveWeather(transcript) : Promise.resolve(null),
+        needsCricket ? fetchLiveCricketScores(transcript) : Promise.resolve(null),
+        needsMarket ? fetchLiveMarketData(transcript) : Promise.resolve(null),
+        needsLiveNews ? fetchLiveNewsSources(transcript) : Promise.resolve(null),
+      ]);
+
       const needsLiveSearch =
+        needsLiveNews ||
+        needsWeather ||
+        needsCricket ||
+        needsMarket ||
         /\b(weather|forecast|news|today|tonight|yesterday|tomorrow|latest|current|currently|right now|live|score|match|price|stock|bitcoin|crypto|exchange rate|election|2024|2025|2026|trending|happening)\b/i.test(
           transcript
         );
+
+      const liveContextSnippet =
+        liveWeather?.ok && liveWeather.extractedPage
+          ? liveWeather.extractedPage.textContent
+          : liveCricket?.ok && liveCricket.extractedPage
+            ? liveCricket.extractedPage.textContent
+            : liveMarket?.ok && liveMarket.extractedPage
+              ? liveMarket.extractedPage.textContent
+              : liveNews?.ok && liveNews.extractedPage
+                ? liveNews.extractedPage.textContent
+                : "";
+
+      const transcriptWithNews = liveContextSnippet
+        ? `${liveContextSnippet}\n\nSummarize these live facts warmly aloud in plain speech (no markdown bullets or asterisks).\nUser asked: ${transcript}`
+        : transcript;
 
       const contents = [
         ...historyItems.map((item) => ({
           role: item.role === "assistant" ? "model" : "user",
           parts: [{ text: item.text.slice(0, 600) }],
         })),
-        { role: "user", parts: [{ text: transcript }] },
+        { role: "user", parts: [{ text: transcriptWithNews }] },
       ];
 
       let reply = "";
-      let sources: GroundingSource[] = [];
+      let sources: GroundingSource[] =
+        liveNews?.ok && liveNews.articles.length > 0
+          ? liveNews.articles.slice(0, 5).map((a) => ({ title: a.title, uri: a.url }))
+          : liveWeather?.ok && liveWeather.weatherData
+            ? [{ title: `${liveWeather.weatherData.locationName} Weather`, uri: liveWeather.weatherData.sourceUrl }]
+            : liveCricket?.ok && liveCricket.cricketData
+              ? [{ title: liveCricket.cricketData.title, uri: liveCricket.cricketData.sourceUrl }]
+              : liveMarket?.ok && liveMarket.marketData
+                ? [{ title: liveMarket.marketData.title, uri: liveMarket.marketData.sourceUrl }]
+                : [];
 
       if (needsLiveSearch) {
         try {
@@ -1269,9 +1497,12 @@ async function startServer() {
             },
           });
           reply = (searchResp.text ?? "").trim();
-          sources = extractGroundingSources(
+          const grounded = extractGroundingSources(
             searchResp.candidates?.[0]?.groundingMetadata?.groundingChunks
           );
+          if (grounded.length > 0) {
+            sources = grounded;
+          }
         } catch {}
       }
 
@@ -1288,14 +1519,31 @@ async function startServer() {
         } catch (err: unknown) {
           const st = (err as { status?: number })?.status;
           if (st === 401 || st === 403) throw err;
-          const fallbackResp = await ai.models.generateContent({
-            model: "gemini-4-hydrogen",
-            contents,
-            config: {
-              systemInstruction: buildSystemInstruction(avatarName, styleKey),
-            },
-          });
-          reply = (fallbackResp.text ?? "").trim();
+          try {
+            const fallbackResp = await ai.models.generateContent({
+              model: "gemini-4-hydrogen",
+              contents,
+              config: {
+                systemInstruction: buildSystemInstruction(avatarName, styleKey),
+              },
+            });
+            reply = (fallbackResp.text ?? "").trim();
+          } catch (innerErr) {
+            if (liveWeather?.ok && liveWeather.weatherData) {
+              reply = buildDirectWeatherReply(liveWeather.weatherData, transcript).replace(/\*\*/g, "");
+            } else if (liveCricket?.ok && liveCricket.cricketData) {
+              reply = buildDirectCricketReply(liveCricket.cricketData, transcript).replace(/\*\*/g, "");
+            } else if (liveMarket?.ok && liveMarket.marketData) {
+              reply = buildDirectMarketReply(liveMarket.marketData, transcript).replace(/\*\*/g, "");
+            } else if (liveNews?.ok && liveNews.articles.length > 0) {
+              reply = `Here are the latest ${liveNews.editionLabel} updates: ${liveNews.articles
+                .slice(0, 4)
+                .map((a) => `${a.title} via ${a.publisher}`)
+                .join(". ")}.`;
+            } else {
+              throw innerErr;
+            }
+          }
         }
       }
 
@@ -1575,12 +1823,30 @@ async function startServer() {
         typeof (item as { text?: unknown }).text === "string"
     );
 
+    const liveWeather = detectWeatherIntent(prompt) ? await fetchLiveWeather(prompt) : null;
+    const liveCricket = !liveWeather && detectCricketIntent(prompt) ? await fetchLiveCricketScores(prompt) : null;
+    const liveMarket = !liveWeather && !liveCricket && detectMarketIntent(prompt) ? await fetchLiveMarketData(prompt) : null;
+    const liveNews = !liveWeather && !liveCricket && !liveMarket && detectNewsIntent(prompt) ? await fetchLiveNewsSources(prompt) : null;
+    const askContext =
+      liveWeather?.ok && liveWeather.extractedPage
+        ? liveWeather.extractedPage.textContent
+        : liveCricket?.ok && liveCricket.extractedPage
+          ? liveCricket.extractedPage.textContent
+          : liveMarket?.ok && liveMarket.extractedPage
+            ? liveMarket.extractedPage.textContent
+            : liveNews?.ok && liveNews.extractedPage
+              ? liveNews.extractedPage.textContent
+              : "";
+    const promptWithNews = askContext
+      ? `${askContext}\n\nSummarize these live facts conversationally and warmly without saying you lack real-time access.\nQuestion: ${prompt}`
+      : prompt;
+
     const contents = [
       ...historyItems.map((item) => ({
         role: item.role === "assistant" ? "model" : "user",
         parts: [{ text: item.text.slice(0, 800) }],
       })),
-      { role: "user", parts: [{ text: prompt }] },
+      { role: "user", parts: [{ text: promptWithNews }] },
     ];
 
     try {
@@ -1605,13 +1871,29 @@ async function startServer() {
           primaryMsg.includes("503") ||
           primaryMsg.includes("UNAVAILABLE")
         ) {
-          response = await ai.models.generateContent({
-            model: "gemini-3.1-flash-lite",
-            contents,
-            config: {
-              systemInstruction: buildSystemInstruction(avatarName, styleKey),
-            },
-          });
+          try {
+            response = await ai.models.generateContent({
+              model: "gemini-3.1-flash-lite",
+              contents,
+              config: {
+                systemInstruction: buildSystemInstruction(avatarName, styleKey),
+              },
+            });
+          } catch (secondaryErr) {
+            if (liveNews?.ok && liveNews.articles.length > 0) {
+              const reply = `Here are the latest ${liveNews.editionLabel} headlines: ${liveNews.articles
+                .slice(0, 5)
+                .map((a, i) => `${i + 1}. ${a.title} (${a.publisher})`)
+                .join(" | ")}`;
+              res.json({
+                reply,
+                sources: liveNews.articles.slice(0, 6).map((a) => ({ title: a.title, uri: a.url })),
+                provider: "live-news-rss",
+              });
+              return;
+            }
+            throw secondaryErr;
+          }
         } else {
           throw primaryErr;
         }
@@ -1627,7 +1909,12 @@ async function startServer() {
       }
 
       const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-      const sources = extractGroundingSources(chunks);
+      const groundedSources = extractGroundingSources(chunks);
+      const newsSources: GroundingSource[] =
+        liveNews?.ok && liveNews.articles.length > 0
+          ? liveNews.articles.slice(0, 6).map((a) => ({ title: a.title, uri: a.url }))
+          : [];
+      const sources = [...newsSources, ...groundedSources].slice(0, 6);
 
       res.json({
         reply,

@@ -1,7 +1,18 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { User, MemoryItem, TopicProgress, MistakeRecord, ChatMessage, VoiceNote, StudyPlan } from '../src/types.ts';
+import type {
+  ChatMessage,
+  ExamAttemptRecord,
+  ExamQuestionItem,
+  MemoryItem,
+  MistakeRecord,
+  SavedExamTest,
+  StudyPlan,
+  TopicProgress,
+  User,
+  VoiceNote,
+} from '../src/types.ts';
 
 const DATA_DIR = path.join(process.cwd(), 'server', 'data');
 const IMAGES_DIR = path.join(DATA_DIR, 'images');
@@ -256,6 +267,7 @@ export class StorageEngine {
   private mistakes: MistakeRecord[];
   private notes: VoiceNote[];
   private conversations: Record<string, { id: string; title: string; updatedAt: string; messages: ChatMessage[] }[]>;
+  private tests: Record<string, SavedExamTest[]>;
 
   constructor() {
     this.users = readJsonFile<User[]>('users.json', defaultUsers);
@@ -264,6 +276,7 @@ export class StorageEngine {
     this.mistakes = readJsonFile<MistakeRecord[]>('mistakes.json', defaultMistakes);
     this.notes = readJsonFile<VoiceNote[]>('notes.json', defaultNotes);
     this.conversations = readJsonFile<Record<string, { id: string; title: string; updatedAt: string; messages: ChatMessage[] }[]>>('conversations.json', defaultConversations);
+    this.tests = readJsonFile<Record<string, SavedExamTest[]>>('tests.json', {});
     this.migrateInlineImagesToFiles();
   }
 
@@ -607,6 +620,77 @@ export class StorageEngine {
     this.conversations[userId] = this.conversations[userId].filter(c => c.id !== convId);
     if (this.conversations[userId].length !== before) {
       writeJsonFile('conversations.json', this.conversations);
+      return true;
+    }
+    return false;
+  }
+
+  // Saved Exam & Interview Tests
+  getUserTests(userId: string): SavedExamTest[] {
+    return (this.tests[userId] || []).slice().sort(
+      (a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)
+    );
+  }
+
+  getTestById(userId: string, testId: string): SavedExamTest | undefined {
+    return (this.tests[userId] || []).find((t) => t.id === testId);
+  }
+
+  saveExamTest(test: SavedExamTest): SavedExamTest {
+    const userId = test.userId || 'user_abhishek';
+    if (!this.tests[userId]) {
+      this.tests[userId] = [];
+    }
+    const existingIdx = this.tests[userId].findIndex((t) => t.id === test.id);
+    if (existingIdx !== -1) {
+      this.tests[userId][existingIdx] = { ...test, updatedAt: new Date().toISOString() };
+    } else {
+      this.tests[userId].unshift(test);
+    }
+    if (this.tests[userId].length > 40) {
+      this.tests[userId] = this.tests[userId].slice(0, 40);
+    }
+    writeJsonFile('tests.json', this.tests);
+    return test;
+  }
+
+  recordExamAttempt(userId: string, testId: string, attempt: ExamAttemptRecord): SavedExamTest | null {
+    const list = this.tests[userId] || [];
+    const target = list.find((t) => t.id === testId);
+    if (!target) return null;
+    target.attempts = [attempt, ...(target.attempts || [])].slice(0, 25);
+    target.updatedAt = new Date().toISOString();
+    writeJsonFile('tests.json', this.tests);
+    return target;
+  }
+
+  appendQuestionsToTest(
+    userId: string,
+    testId: string,
+    newQuestions: ExamQuestionItem[]
+  ): SavedExamTest | null {
+    const list = this.tests[userId] || [];
+    const target = list.find((t) => t.id === testId);
+    if (!target) return null;
+    target.questions = [...target.questions, ...newQuestions];
+    for (const q of newQuestions) {
+      if (q.format === 'mcq') target.counts.mcq += 1;
+      else if (q.format === 'written') target.counts.written += 1;
+      else if (q.format === 'algorithm') target.counts.algorithm += 1;
+      else if (q.format === 'pseudocode') target.counts.pseudocode += 1;
+      else if (q.format === 'code') target.counts.code += 1;
+    }
+    target.updatedAt = new Date().toISOString();
+    writeJsonFile('tests.json', this.tests);
+    return target;
+  }
+
+  deleteExamTest(userId: string, testId: string): boolean {
+    if (!this.tests[userId]) return false;
+    const before = this.tests[userId].length;
+    this.tests[userId] = this.tests[userId].filter((t) => t.id !== testId);
+    if (this.tests[userId].length !== before) {
+      writeJsonFile('tests.json', this.tests);
       return true;
     }
     return false;

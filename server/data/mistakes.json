@@ -52,5 +52,14 @@
     "revised": false,
     "id": "mst_1796469599874",
     "date": "2026-12-05T11:19:59.874Z"
+  },
+  {
+    "userId": "__verify_e2e__",
+    "subject": "Binary Trees",
+    "topic": "Binary Tree Properties",
+    "mistakeDescription": "Missed quiz question: Prove that in a non-empty binary tree, the number of nodes with two children is exactly one less than the number of leaf nodes.",
+    "revised": false,
+    "id": "mst_1796721226871",
+    "date": "2026-12-08T09:13:46.871Z"
   }
 ]

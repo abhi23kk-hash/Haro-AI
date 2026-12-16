@@ -4,6 +4,7 @@ import type { Viseme } from '../types/avatar.ts';
 import { playAssistantChime } from '../utils/assistantAudio.ts';
 import { prepareTextForSpeech } from '../utils/speechSanitizer.ts';
 import { analyzeAudioViseme, textToVisemeSequence } from '../utils/visemeAnalyzer.ts';
+import { detectEndCallIntent, detectInterruptCue } from '../utils/voiceCommands.ts';
 import {
   SharedAudioOutputEngine,
   LiveAudioPlayer,
@@ -58,6 +59,7 @@ interface UseVoiceEngineProps {
   onToolCall?: (name: string, args: unknown) => void;
   onAssistantTranscript?: (text: string) => void;
   onAssistantTurnComplete?: () => void;
+  onLivePlaybackStateChange?: (isPlaying: boolean) => void;
   isHandsFreeActive: boolean;
 }
 
@@ -73,6 +75,7 @@ export function useVoiceEngine({
   onToolCall,
   onAssistantTranscript,
   onAssistantTurnComplete,
+  onLivePlaybackStateChange,
   isHandsFreeActive,
 }: UseVoiceEngineProps) {
   const [state, setState] = useState<AssistantState>('IDLE');
@@ -100,6 +103,9 @@ export function useVoiceEngine({
   const liveHasConnectedRef = useRef<boolean>(false);
   const liveUnavailableUntilRef = useRef<number>(0);
   const liveConnectResolversRef = useRef<Array<(ok: boolean) => void>>([]);
+  const liveEndCallSilenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAssistantSpeakingActivityRef = useRef<number>(0);
+  const interruptCueHoldUntilRef = useRef<number>(0);
 
   const recognitionRef = useRef<any>(null);
   const audioCaptureRef = useRef<LiveAudioCapture | null>(null);
@@ -153,6 +159,7 @@ export function useVoiceEngine({
   const onToolCallRef = useRef(onToolCall);
   const onAssistantTranscriptRef = useRef(onAssistantTranscript);
   const onAssistantTurnCompleteRef = useRef(onAssistantTurnComplete);
+  const onLivePlaybackStateChangeRef = useRef(onLivePlaybackStateChange);
   const onUserSpeechFinalRef = useRef(onUserSpeechFinal);
   const onUserLiveTranscriptRef = useRef(onUserLiveTranscript);
   const isHandsFreeRef = useRef(isHandsFreeActive);
@@ -166,6 +173,7 @@ export function useVoiceEngine({
     onToolCallRef.current = onToolCall;
     onAssistantTranscriptRef.current = onAssistantTranscript;
     onAssistantTurnCompleteRef.current = onAssistantTurnComplete;
+    onLivePlaybackStateChangeRef.current = onLivePlaybackStateChange;
     onUserSpeechFinalRef.current = onUserSpeechFinal;
     onUserLiveTranscriptRef.current = onUserLiveTranscript;
     isHandsFreeRef.current = isHandsFreeActive;
@@ -300,6 +308,10 @@ export function useVoiceEngine({
     liveTurnHasCommittedInputRef.current = false;
     resolveLiveConnectWaiters(false);
 
+    if (liveEndCallSilenceTimerRef.current) {
+      clearTimeout(liveEndCallSilenceTimerRef.current);
+      liveEndCallSilenceTimerRef.current = null;
+    }
     if (liveReconnectTimerRef.current) {
       clearTimeout(liveReconnectTimerRef.current);
       liveReconnectTimerRef.current = null;
@@ -790,11 +802,16 @@ export function useVoiceEngine({
       const livePlayer = new LiveAudioPlayer((isPlaying) => {
         if (listeningSessionIdRef.current !== sessionId) return;
         audioCaptureRef.current?.setAssistantSpeaking(isPlaying);
+        if (isPlaying) {
+          lastAssistantSpeakingActivityRef.current = Date.now();
+        }
+        onLivePlaybackStateChangeRef.current?.(isPlaying);
         if (!isListeningRef.current && !isPlaying) return;
         if (isPlaying) {
           browserSpeechPlayingRef.current = false;
           setState('SPEAKING');
         } else if (isListeningRef.current) {
+          lastAssistantSpeakingActivityRef.current = Date.now();
           setState(enableMic && stream ? 'LISTENING' : 'IDLE');
         }
       });
@@ -948,6 +965,10 @@ export function useVoiceEngine({
                 return true;
               };
 
+              const shouldSuppressInterruptCueFiller = () =>
+                Date.now() < interruptCueHoldUntilRef.current &&
+                detectInterruptCue(liveInputTranscriptRef.current);
+
               if (msg.type === 'connected') {
                 if (liveConnectTimeoutRef.current) {
                   clearTimeout(liveConnectTimeoutRef.current);
@@ -958,6 +979,7 @@ export function useVoiceEngine({
                 liveUnavailableUntilRef.current = 0;
                 isLiveModeRef.current = true;
                 isInterruptedTurnRef.current = false;
+                interruptCueHoldUntilRef.current = 0;
                 setIsLiveSessionConnected(true);
                 liveInputTranscriptRef.current = '';
                 liveTurnHasCommittedInputRef.current = false;
@@ -973,10 +995,60 @@ export function useVoiceEngine({
                     ? `${liveInputTranscriptRef.current} ${rawInput}`.replace(/\s+/g, ' ').trim()
                     : rawInput;
                   liveTurnHasCommittedInputRef.current = false;
-                  setInterimTranscript(liveInputTranscriptRef.current);
+
+                  const capturedSnapshot = liveInputTranscriptRef.current;
+                  const wasSpeakingRecently =
+                    livePlayer.getIsPlaying() ||
+                    Date.now() - lastAssistantSpeakingActivityRef.current <= 6000;
+
+                  if (detectInterruptCue(capturedSnapshot) && wasSpeakingRecently) {
+                    if (livePlayer.getIsPlaying()) {
+                      livePlayer.stopAll();
+                      audioCaptureRef.current?.setAssistantSpeaking(false, true);
+                      if (liveWsRef.current?.readyState === WebSocket.OPEN) {
+                        try {
+                          liveWsRef.current.send(JSON.stringify({ type: 'interrupt' }));
+                        } catch {}
+                      }
+                    }
+                    interruptCueHoldUntilRef.current = Date.now() + 2600;
+                    setState(enableMic && stream ? 'LISTENING' : 'IDLE');
+                    setInterimTranscript('Paused — waiting for your voice...');
+                  } else {
+                    interruptCueHoldUntilRef.current = 0;
+                    isInterruptedTurnRef.current = false;
+                    setInterimTranscript(capturedSnapshot);
+                  }
+
+                  if (liveEndCallSilenceTimerRef.current) {
+                    clearTimeout(liveEndCallSilenceTimerRef.current);
+                    liveEndCallSilenceTimerRef.current = null;
+                  }
+                  if (detectEndCallIntent(capturedSnapshot).isEndCall) {
+                    liveEndCallSilenceTimerRef.current = setTimeout(() => {
+                      liveEndCallSilenceTimerRef.current = null;
+                      if (
+                        listeningSessionIdRef.current !== sessionId ||
+                        !isListeningRef.current ||
+                        liveTurnHasCommittedInputRef.current
+                      ) {
+                        return;
+                      }
+                      const finalSnapshot = liveInputTranscriptRef.current.trim();
+                      if (!finalSnapshot || !detectEndCallIntent(finalSnapshot).isEndCall) return;
+                      liveTurnHasCommittedInputRef.current = true;
+                      liveInputTranscriptRef.current = '';
+                      setInterimTranscript('');
+                      onUserLiveTranscriptRef.current?.(finalSnapshot);
+                    }, 2100);
+                  }
                 }
               } else if (msg.type === 'audio' && msg.audio) {
-                if (isTurnSuppressed()) return;
+                if (isTurnSuppressed() || shouldSuppressInterruptCueFiller()) return;
+                if (liveEndCallSilenceTimerRef.current) {
+                  clearTimeout(liveEndCallSilenceTimerRef.current);
+                  liveEndCallSilenceTimerRef.current = null;
+                }
                 // Mutual exclusion: stop any local TTS audio before playing Live audio
                 if (
                   isSpeakingLocalRef.current ||
@@ -996,7 +1068,11 @@ export function useVoiceEngine({
                 livePlayer.resetInterruption();
                 livePlayer.playChunk(msg.audio);
               } else if ((msg.type === 'output_transcript' || msg.type === 'transcript') && msg.text) {
-                if (isTurnSuppressed()) return;
+                if (isTurnSuppressed() || shouldSuppressInterruptCueFiller()) return;
+                if (liveEndCallSilenceTimerRef.current) {
+                  clearTimeout(liveEndCallSilenceTimerRef.current);
+                  liveEndCallSilenceTimerRef.current = null;
+                }
                 if (liveInputTranscriptRef.current && !liveTurnHasCommittedInputRef.current) {
                   liveTurnHasCommittedInputRef.current = true;
                   const spokenUserText = liveInputTranscriptRef.current.trim();
@@ -1007,9 +1083,22 @@ export function useVoiceEngine({
                 onAssistantTranscriptRef.current?.(msg.text);
               } else if (msg.type === 'tool_call' && msg.name) {
                 if (isTurnSuppressed()) return;
+                interruptCueHoldUntilRef.current = 0;
+                if (liveEndCallSilenceTimerRef.current) {
+                  clearTimeout(liveEndCallSilenceTimerRef.current);
+                  liveEndCallSilenceTimerRef.current = null;
+                }
+                if (liveInputTranscriptRef.current && !liveTurnHasCommittedInputRef.current) {
+                  liveTurnHasCommittedInputRef.current = true;
+                  const spokenUserText = liveInputTranscriptRef.current.trim();
+                  liveInputTranscriptRef.current = '';
+                  setInterimTranscript('');
+                  onUserLiveTranscriptRef.current?.(spokenUserText);
+                }
                 onToolCallRef.current?.(msg.name, msg.args);
               } else if (msg.type === 'interrupted') {
                 isInterruptedTurnRef.current = false;
+                lastAssistantSpeakingActivityRef.current = Date.now();
                 livePlayer.stopAll();
                 audioCaptureRef.current?.setAssistantSpeaking(false, true);
                 if (isListeningRef.current) {
@@ -1017,6 +1106,20 @@ export function useVoiceEngine({
                 }
               } else if (msg.type === 'turn_complete') {
                 isInterruptedTurnRef.current = false;
+                if (shouldSuppressInterruptCueFiller()) {
+                  interruptCueHoldUntilRef.current = 0;
+                  liveInputTranscriptRef.current = '';
+                  liveTurnHasCommittedInputRef.current = false;
+                  setInterimTranscript('');
+                  if (isListeningRef.current) {
+                    setState(enableMic && stream ? 'LISTENING' : 'IDLE');
+                  }
+                  return;
+                }
+                if (liveEndCallSilenceTimerRef.current) {
+                  clearTimeout(liveEndCallSilenceTimerRef.current);
+                  liveEndCallSilenceTimerRef.current = null;
+                }
                 if (liveInputTranscriptRef.current && !liveTurnHasCommittedInputRef.current) {
                   liveTurnHasCommittedInputRef.current = true;
                   const spokenUserText = liveInputTranscriptRef.current.trim();
@@ -1106,6 +1209,7 @@ export function useVoiceEngine({
             if (isLiveModeRef.current && livePlayerRef.current?.getIsPlaying()) {
               isInterruptedTurnRef.current = true;
               interruptedUntilRef.current = Date.now() + 2500;
+              lastAssistantSpeakingActivityRef.current = Date.now();
               livePlayerRef.current.stopAll();
               audioCapture.setAssistantSpeaking(false, true);
               if (liveWsRef.current?.readyState === WebSocket.OPEN) {
@@ -1155,49 +1259,72 @@ export function useVoiceEngine({
     ]
   );
 
-  const stopListening = useCallback(() => {
-    const pendingWords = (latestTranscriptRef.current || accumulatedTranscriptRef.current).trim();
-    if (!isLiveModeRef.current && pendingWords && isListeningRef.current) {
-      finalizeUserSpeech(pendingWords);
-      return;
-    }
-    if (
-      !isLiveModeRef.current &&
-      hasVoiceSpokenRef.current &&
-      activeStreamRef.current &&
-      (audioChunksRef.current.length > 0 || audioCaptureRef.current)
-    ) {
-      processServerAudioTranscription(activeStreamRef.current);
-      return;
-    }
+  const stopListening = useCallback(
+    (options?: { force?: boolean; silent?: boolean }) => {
+      const force = Boolean(
+        options && typeof options === 'object' && 'force' in options && options.force
+      );
+      const silent = Boolean(
+        options && typeof options === 'object' && 'silent' in options && options.silent
+      );
 
-    listeningSessionIdRef.current += 1;
-    isListeningRef.current = false;
-    voiceConversationActiveRef.current = false;
-    hasVoiceSpokenRef.current = false;
-    isTranscribingRef.current = false;
-    isInterruptedTurnRef.current = false;
-    emitInterruptedProgress();
-    stopLocalSpeechAudio(true);
-    setIsMuted(true);
-    playAssistantChime('stop');
+      if (liveEndCallSilenceTimerRef.current) {
+        clearTimeout(liveEndCallSilenceTimerRef.current);
+        liveEndCallSilenceTimerRef.current = null;
+      }
 
-    stopRecognition();
-    stopAudioCapture();
-    stopLiveSession();
+      const pendingWords = (latestTranscriptRef.current || accumulatedTranscriptRef.current).trim();
+      if (!force && !isLiveModeRef.current && pendingWords && isListeningRef.current) {
+        finalizeUserSpeech(pendingWords);
+        return;
+      }
+      if (
+        !force &&
+        !isLiveModeRef.current &&
+        hasVoiceSpokenRef.current &&
+        activeStreamRef.current &&
+        (audioChunksRef.current.length > 0 || audioCaptureRef.current)
+      ) {
+        processServerAudioTranscription(activeStreamRef.current);
+        return;
+      }
 
-    setState('IDLE');
-    setAudioLevel(0);
-    setInterimTranscript('');
-  }, [
-    emitInterruptedProgress,
-    finalizeUserSpeech,
-    processServerAudioTranscription,
-    stopAudioCapture,
-    stopLiveSession,
-    stopLocalSpeechAudio,
-    stopRecognition,
-  ]);
+      listeningSessionIdRef.current += 1;
+      isListeningRef.current = false;
+      voiceConversationActiveRef.current = false;
+      hasVoiceSpokenRef.current = false;
+      isTranscribingRef.current = false;
+      isInterruptedTurnRef.current = false;
+      accumulatedTranscriptRef.current = '';
+      latestTranscriptRef.current = '';
+      emitInterruptedProgress();
+      stopLocalSpeechAudio(true);
+      stopAllAudioGlobally();
+      setIsMuted(true);
+      if (!silent) {
+        playAssistantChime('stop');
+      }
+
+      stopRecognition();
+      stopAudioCapture();
+      stopLiveSession();
+      releaseMicrophoneStream();
+      activeStreamRef.current = null;
+
+      setState('IDLE');
+      setAudioLevel(0);
+      setInterimTranscript('');
+    },
+    [
+      emitInterruptedProgress,
+      finalizeUserSpeech,
+      processServerAudioTranscription,
+      stopAudioCapture,
+      stopLiveSession,
+      stopLocalSpeechAudio,
+      stopRecognition,
+    ]
+  );
 
   const interruptSpeaking = useCallback(() => {
     const wasPlaying = Boolean(
@@ -1235,7 +1362,12 @@ export function useVoiceEngine({
   }, [emitInterruptedProgress, stopLocalSpeechAudio]);
 
   const speak = useCallback(
-    async (text: string, lang?: string, onComplete?: () => void) => {
+    async (
+      text: string,
+      lang?: string,
+      onComplete?: () => void,
+      options?: { suppressAutoResume?: boolean }
+    ) => {
       const speechText = prepareTextForSpeech(text);
       if (!speechText.trim()) {
         onComplete?.();
@@ -1244,9 +1376,14 @@ export function useVoiceEngine({
 
       const invocationId = ++speakInvocationIdRef.current;
       listeningSessionIdRef.current += 1;
+      const suppressAutoResume = Boolean(options?.suppressAutoResume);
+      if (suppressAutoResume) {
+        voiceConversationActiveRef.current = false;
+      }
       const resumeVoiceAfter =
-        (isListeningRef.current && Boolean(audioCaptureRef.current)) ||
-        voiceConversationActiveRef.current;
+        !suppressAutoResume &&
+        ((isListeningRef.current && Boolean(audioCaptureRef.current)) ||
+          voiceConversationActiveRef.current);
 
       // Mutual exclusion: stop any active Live session, fallback STT, or prior local TTS
       stopRecognition();
@@ -1280,11 +1417,12 @@ export function useVoiceEngine({
           onAudioChunk: () => {},
           onUserVoiceDetected: () => {
             if (isStale() || !isSpeakingLocalRef.current) return;
+            lastAssistantSpeakingActivityRef.current = Date.now();
             emitInterruptedProgress();
             stopLocalSpeechAudio(true);
             onUserInterruptedRef.current?.();
             setState('INTERRUPTED');
-            void startListening();
+            void startListening({ suppressWakeChime: true });
           },
         });
         bargeInCapture.setAssistantSpeaking(true);
@@ -1310,7 +1448,7 @@ export function useVoiceEngine({
         setActiveWordIndex(0);
         onComplete?.();
 
-        if (resumeVoiceAfter && isHandsFreeRef.current) {
+        if (resumeVoiceAfter && isHandsFreeRef.current && voiceConversationActiveRef.current) {
           void startListening();
         } else {
           setState((prev) => (prev === 'SPEAKING' || prev === 'PROCESSING' ? 'IDLE' : prev));

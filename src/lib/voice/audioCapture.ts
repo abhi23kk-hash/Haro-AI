@@ -219,12 +219,12 @@ export class LiveAudioCapture {
         this.callbacks?.onAudioLevel(displayLevel);
         this.callbacks?.onVoiceActivity?.(this.isVoiceDetected, rms);
 
-        // 5. Barge-in detection: Ignore speaker bleed; trigger immediately on genuine user voice ("stop", follow-ups)
+        // 5. Barge-in detection: Ignore speaker bleed; trigger promptly on genuine user words ("ok", "sorry", "wait", follow-ups)
         if (this.isSpeaking) {
-          const bargeInThreshold = Math.max(this.ambientNoiseFloor * 5.0, 0.09);
+          const bargeInThreshold = Math.max(this.ambientNoiseFloor * 3.5, 0.048);
           if (rms >= bargeInThreshold) {
             this.bargeInFrames++;
-            if (this.bargeInFrames >= 5) {
+            if (this.bargeInFrames >= 3) {
               this.bargeInFrames = 0;
               this.callbacks?.onUserVoiceDetected?.();
             }

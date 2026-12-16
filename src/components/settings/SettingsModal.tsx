@@ -1,6 +1,7 @@
-import React from 'react';
-import { X, Settings as SettingsIcon, Volume2, Mic, Info } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Settings as SettingsIcon, Volume2, Mic, Info, FileDown, FileText, Loader2 } from 'lucide-react';
 import { UserSettings } from '../../types.ts';
+import { downloadOrShareFeaturesPdf } from './FeaturesReportModal.tsx';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -8,6 +9,7 @@ interface SettingsModalProps {
   settings: UserSettings;
   onUpdateSettings: (newSettings: Partial<UserSettings>) => void;
   isDemoMode: boolean;
+  onOpenFeaturesReport?: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -16,8 +18,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onUpdateSettings,
   isDemoMode,
+  onOpenFeaturesReport,
 }) => {
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
+
   if (!isOpen) return null;
+
+  const handleDirectDownload = async () => {
+    setDownloadingPdf(true);
+    setPdfNotice(null);
+    const res = await downloadOrShareFeaturesPdf();
+    setDownloadingPdf(false);
+    if (!res.ok) {
+      setPdfNotice('Could not download directly here. Tap "Open Report" to read, print, or share the PDF.');
+    } else if (res.message) {
+      setPdfNotice(res.message);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
@@ -209,13 +227,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Real-time Voice Barge-in (Interruption)
                   </span>
                   <p className="text-[11px] text-slate-400">
-                    Speak while the avatar is talking to interrupt naturally.
+                    Say &ldquo;ok&rdquo;, &ldquo;sorry&rdquo;, or speak while the avatar is talking to pause and listen.
                   </p>
                 </div>
                 <input
                   type="checkbox"
                   checked={settings.interruptibility}
                   onChange={(e) => onUpdateSettings({ interruptibility: e.target.checked })}
+                  className="w-4 h-4 accent-cyan-400 rounded shrink-0"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-4 pt-2 border-t border-slate-800 cursor-pointer">
+                <div>
+                  <span className="text-xs font-medium text-slate-200 block">
+                    Wake Word Call Start (&ldquo;Hey Modi&rdquo; / &ldquo;Hi Modi ji&rdquo;)
+                  </span>
+                  <p className="text-[11px] text-slate-400">
+                    Automatically starts Live Voice when you say &ldquo;Hey Modi&rdquo; or &ldquo;Hi Modi ji&rdquo; while idle.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.wakeWordEnabled}
+                  onChange={(e) => onUpdateSettings({ wakeWordEnabled: e.target.checked })}
                   className="w-4 h-4 accent-cyan-400 rounded shrink-0"
                 />
               </label>
@@ -238,6 +273,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </label>
             </div>
           </div>
+        </div>
+
+        <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold text-slate-100">Application Feature Report (PDF)</div>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Read the full 10-section app guide or download/share it as a PDF.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              {onOpenFeaturesReport && (
+                <button
+                  type="button"
+                  onClick={onOpenFeaturesReport}
+                  className="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                >
+                  <FileText className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+                  <span>Open Report</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleDirectDownload}
+                disabled={downloadingPdf}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap disabled:opacity-60"
+              >
+                {downloadingPdf ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" aria-hidden="true" />
+                ) : (
+                  <FileDown className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+                )}
+                <span>Download / Share PDF</span>
+              </button>
+            </div>
+          </div>
+          {pdfNotice && (
+            <p className="text-[11px] text-cyan-300 bg-cyan-950/40 border border-cyan-500/25 rounded-lg px-3 py-1.5">
+              {pdfNotice}
+            </p>
+          )}
         </div>
 
         <div className="pt-2 flex justify-end">
